@@ -22,8 +22,8 @@ const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 /** The helper starts within a second or two of a request; after this long nobody is listening. */
 export const PICKUP_MS = MINUTE;
-/** Long enough for a slow download plus the helper's own wait and going back. */
-const STALLED_MS = HOUR;
+/** Longer than the helper's own limits for a slow download, starting, and going back. */
+const STALLED_MS = 2 * HOUR;
 const HELPER_FRESH_MS = 7 * DAY;
 const SHOW_RESULT_MS = DAY;
 const MAX_FILE_BYTES = 4096;
@@ -61,8 +61,10 @@ const present = (path: string): boolean => lstatSync(path, { throwIfNoEntry: fal
 
 export interface UpdateInstaller {
   helper(): UpdateHelperState;
-  /** The update in progress, or the last one's result. Withdraws a request nobody took. */
+  /** The update in progress, or the last one's result for a day. Withdraws a request nobody took. */
   job(): UpdateJob | null;
+  /** The same, however long ago. */
+  lastJob(): UpdateJob | null;
   lastRequest(): Requested | null;
   /** Asks the helper to update. Throws if one is in progress. */
   request(r: { target: string; auto: boolean }): void;
@@ -83,12 +85,13 @@ export function createUpdateInstaller(o: { dataDir: string; version: string; now
   };
   const lastRequest = () => readJson(requestedFile, requestedSchema);
 
-  const job = (): UpdateJob | null => {
+  const lastJob = (): UpdateJob | null => {
     const r = lastRequest();
     if (!r) return null;
     const age = now() - r.at;
     const as = (state: UpdateJob['state']): UpdateJob => ({ state, from: r.from, target: r.target });
-    const result = (state: UpdateJob['state']) => (age < SHOW_RESULT_MS ? as(state) : null);
+    // Another version running means the update happened, whatever was reported (or someone used the Terminal line).
+    const result = (state: UpdateJob['state']) => as(o.version === r.from ? state : 'updated');
     if (r.withdrawn) return result('not_picked_up');
     if (present(requestFile)) {
       if (age < PICKUP_MS) return as('waiting');
@@ -97,10 +100,15 @@ export function createUpdateInstaller(o: { dataDir: string; version: string; now
       return result('not_picked_up');
     }
     const step = readJson(statusFile, statusSchema)?.step;
-    if (step === 'done') return result(o.version === r.from ? 'unchanged' : 'updated');
+    if (step === 'done') return result('unchanged');
     if (step === 'download_failed' || step === 'rolled_back') return result(step);
     if (age >= STALLED_MS) return result('stalled');
     return as(step ?? 'waiting');
+  };
+  const job = () => {
+    const j = lastJob();
+    const at = lastRequest()?.at ?? 0;
+    return j && (isUpdateActive(j) || now() - at < SHOW_RESULT_MS) ? j : null;
   };
 
   return {
@@ -110,6 +118,7 @@ export function createUpdateInstaller(o: { dataDir: string; version: string; now
       return parseSemver(h.tag) ? 'pinned' : 'ready';
     },
     job,
+    lastJob,
     lastRequest,
     request({ target, auto }) {
       if (isUpdateActive(job())) throw new Error('An update is already in progress');
@@ -135,10 +144,10 @@ export function inUpdateWindow(at: Date, timeZone: string): boolean {
   return (hour === 2 || hour === 3) && weekday !== 0;
 }
 
-/** Whether to try this version by itself: once each, except that a failed download gets another night. */
+/** Whether to try this version by itself: once each, or again another night if the last try never got to restart the app. */
 export function mayAutoInstall(target: string, last: { target: string; at: number } | null, lastState: UpdateJob['state'] | null, now: number): boolean {
   if (!last || last.target !== target) return true;
-  return lastState === 'download_failed' && now - last.at > 12 * HOUR;
+  return (lastState === 'download_failed' || lastState === 'unchanged' || lastState === 'not_picked_up') && now - last.at > 12 * HOUR;
 }
 
 const CHECK_EVERY_MS = 10 * MINUTE;
@@ -164,11 +173,12 @@ export function startAutoUpdater(o: AutoUpdaterOptions): { stop(): void; runNow(
     !stopped && !o.restarting() && o.settings.get('autoUpdate') && inUpdateWindow(now(), o.settings.get('orgTimeZone')) && o.installer.helper() === 'ready';
   const runNow = async () => {
     try {
+      o.installer.lastJob(); // withdraws an unanswered request even when no page is open
       if (!due()) return;
       const info = await o.check();
       if (!info?.newer) return;
       await o.idle();
-      const job = o.installer.job();
+      const job = o.installer.lastJob();
       // Checked again: waiting for a sync can take a while.
       if (!due() || isUpdateActive(job) || !mayAutoInstall(info.latest, o.installer.lastRequest(), job?.state ?? null, now().getTime())) return;
       requestUpdate(o.db, o.installer, { target: info.latest, auto: true }, { kind: 'system' });

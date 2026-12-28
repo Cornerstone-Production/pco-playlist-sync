@@ -135,7 +135,7 @@ Options (add them after `bash -s --` when you pipe from curl, or run the downloa
 | `--dir <folder>` | Install into this folder instead of `~/pco-playlist-sync`. |
 | `--port <number>` | Publish the app on this port instead of 8888. The installer writes `PPS_PORT=<number>` into `.env` (you can edit that line later) and sets `PUBLIC_URL` to `http://127.0.0.1:<number>`. That only affects invite links. It does not change the Spotify redirect (see below). |
 | `--version <tag>` | Run this image tag instead of `latest`: `beta`, or a version such as `0.1.0`. The installer writes it into `.env` as `PPS_VERSION` (see [Upgrade, roll back and recover](upgrade-rollback.md)). Setting `PPS_VERSION` in the environment does the same. |
-| `--no-updater` | Leave out the update helper. The app then has no **Update now** button. |
+| `--no-updater` | Leave out the update helper, or remove it from an existing install. The app then has no **Update now** button. |
 | `--help` | Show the usage line. |
 
 For example, to install on port 9000:
@@ -183,7 +183,7 @@ If the port is already in use, the installer stops with a message before changin
 
 ### The update helper
 
-`updater.sh` in the install folder does the updating. macOS starts it (a launchd agent in `~/Library/LaunchAgents`) when the app asks, when you log in, and every hour. It can only update this install: it doesn't read anything the app sends, only that an update was asked for. Its log is `updater.log` in the same folder.
+`updater.sh` in the install folder does the updating. macOS starts it (a launchd agent in `~/Library/LaunchAgents`) when the app asks, when you log in, and every hour. It can only update this install: it doesn't read anything the app sends, only that an update was asked for. If it's interrupted, for example by a restart, it finishes the next time it runs. Its log is `updater.log` in the same folder.
 
 ### Stop, start and watch the log
 

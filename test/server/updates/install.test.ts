@@ -97,8 +97,24 @@ describe('job()', () => {
     rmSync(t.request);
     t.later(90_000);
     expect(t.installer.job()).toEqual({ state: 'waiting', from: '0.1.0', target: '0.3.0' });
-    t.later(3_600_000);
+    t.later(2 * 3_600_000);
     expect(t.installer.job()?.state).toBe('stalled');
+  });
+
+  it.each(['download_failed', 'rolled_back', 'restarting'])('another version running means it worked, even after %s', (step) => {
+    const t = setup();
+    t.installer.request({ target: '0.2.0', auto: false });
+    t.step(step);
+    if (step === 'restarting') t.later(2 * 3_600_000);
+    expect(t.at('0.2.0').job()?.state).toBe('updated');
+  });
+
+  it('a withdrawn request followed by the Terminal line counts as updated', () => {
+    const t = setup();
+    t.installer.request({ target: '0.2.0', auto: false });
+    t.later(61_000);
+    t.installer.job();
+    expect(t.at('0.2.0').job()?.state).toBe('updated');
   });
 
   it('clears a request that is a link or a folder without following it', () => {
@@ -134,8 +150,8 @@ describe('overnight updates', () => {
     const nextNight = T0.getTime() + 86_400_000;
     expect(mayAutoInstall('0.2.0', null, null, nextNight)).toBe(true);
     expect(mayAutoInstall('0.3.0', last, 'rolled_back', nextNight)).toBe(true);
-    for (const s of ['rolled_back', 'unchanged', 'not_picked_up', 'stalled', null] as const) expect(mayAutoInstall('0.2.0', last, s, nextNight)).toBe(false);
-    expect(mayAutoInstall('0.2.0', last, 'download_failed', nextNight)).toBe(true);
+    for (const s of ['rolled_back', 'stalled', null] as const) expect(mayAutoInstall('0.2.0', last, s, nextNight), String(s)).toBe(false);
+    for (const s of ['download_failed', 'unchanged', 'not_picked_up'] as const) expect(mayAutoInstall('0.2.0', last, s, nextNight), s).toBe(true);
     expect(mayAutoInstall('0.2.0', last, 'download_failed', T0.getTime() + 600_000)).toBe(false);
   });
 
@@ -175,6 +191,26 @@ describe('overnight updates', () => {
     const t = auto(over);
     await t.u.runNow();
     expect(t.installer.lastRequest()).toBeNull();
+    t.u.stop();
+  });
+
+  it('tries a failed download again two nights later (the night between was a Saturday)', async () => {
+    const t = auto();
+    await t.u.runNow();
+    t.step('download_failed');
+    t.later(2 * 86_400_000);
+    await t.u.runNow();
+    expect(existsSync(t.request)).toBe(true);
+    t.u.stop();
+  });
+
+  it('withdraws a request nobody took, even outside the window', async () => {
+    const t = auto();
+    await t.u.runNow();
+    t.later(3 * 3_600_000);
+    await t.u.runNow();
+    expect(existsSync(t.request)).toBe(false);
+    expect(t.installer.job()?.state).toBe('not_picked_up');
     t.u.stop();
   });
 

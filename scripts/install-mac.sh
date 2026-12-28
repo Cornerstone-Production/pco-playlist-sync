@@ -164,6 +164,17 @@ LABEL="io.github.jmheist.worship-playlist-sync.updater"
 
 xml_escape() { printf '%s' "$1" | sed -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e 's/>/\&gt;/g'; }
 
+# Forgets the helper's last check-in, from inside the container.
+forget_updater() {
+  docker compose exec -T pco-playlist-sync rm -f /data/update-status/helper.json >/dev/null 2>&1
+}
+
+remove_updater() {
+  launchctl bootout "gui/$(id -u)/${LABEL}" >/dev/null 2>&1 || true
+  rm -f "${HOME}/Library/LaunchAgents/${LABEL}.plist" updater.sh
+  forget_updater || true
+}
+
 install_updater() {
   local full plist domain tries
   full="$(pwd -P)"
@@ -183,12 +194,37 @@ cd "$(dirname "$0")" || exit 1
 
 SERVICE=pco-playlist-sync
 KEEP=worship-playlist-sync-previous:latest
-START_WAIT="${PPS_UPDATER_START_WAIT:-300}"
+CHECKS="${PPS_UPDATER_CHECKS:-60}"
 PAUSE="${PPS_UPDATER_PAUSE:-5}"
+TICK="${PPS_UPDATER_TICK:-0.2}"
 LOG=updater.log
+# Exists from just before the app is restarted until it answers again: "<new|back> <tries> <image>". If this script
+# is cut short (a restart, a log out, Docker stopping), the next run reads it and finishes the job.
+MARKER=.updating
 
 log() { printf '%s %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$*" >>"$LOG"; }
-container() { docker compose ps -q "$SERVICE" 2>/dev/null | head -n 1; }
+
+# limited <seconds> <command...>: stops a command that hangs. Counts pauses, not the clock, so a Mac that sleeps in
+# the middle does not use the time up.
+limited() {
+  local left=$(($1 * 5)) pid
+  shift
+  "$@" <&0 &
+  pid=$!
+  while kill -0 "$pid" 2>/dev/null; do
+    if [ "$left" -le 0 ]; then
+      kill "$pid" 2>/dev/null
+      wait "$pid" 2>/dev/null
+      return 124
+    fi
+    left=$((left - 1))
+    sleep "$TICK"
+  done
+  wait "$pid"
+}
+quick() { limited 60 docker "$@"; }
+docker_up() { quick info >/dev/null 2>&1; }
+container() { quick compose ps -q "$SERVICE" 2>/dev/null | head -n 1; }
 
 # Writes one status file from inside the container, so data/ is never written from the Mac.
 report() {
@@ -196,7 +232,7 @@ report() {
   id="$(container)"
   [ -n "$id" ] || return 1
   # shellcheck disable=SC2016  # expanded by the shell in the container
-  printf '%s' "$2" | docker exec -i "$id" sh -c 'mkdir -p /data/update-status && cat >"/data/update-status/.$1.new" && mv -f "/data/update-status/.$1.new" "/data/update-status/$1.json"' sh "$1" >/dev/null 2>&1
+  printf '%s' "$2" | quick exec -i "$id" sh -c 'mkdir -p /data/update-status && cat >"/data/update-status/.$1.new" && mv -f "/data/update-status/.$1.new" "/data/update-status/$1.json"' sh "$1" >/dev/null 2>&1
 }
 step() {
   log "$1"
@@ -207,23 +243,81 @@ answers() {
   local id
   id="$(container)"
   [ -n "$id" ] || return 1
-  docker exec "$id" node -e 'const s=(process.env.TLS_MODE||"off").toLowerCase()!=="off";require(s?"node:https":"node:http").get({host:"127.0.0.1",port:process.env.PORT||8888,path:"/api/health",rejectUnauthorized:false,timeout:4000},r=>process.exit(r.statusCode===200?0:1)).on("error",()=>process.exit(1)).on("timeout",function(){this.destroy()})' >/dev/null 2>&1
+  quick exec "$id" node -e 'const s=(process.env.TLS_MODE||"off").toLowerCase()!=="off";require(s?"node:https":"node:http").get({host:"127.0.0.1",port:process.env.PORT||8888,path:"/api/health",rejectUnauthorized:false,timeout:4000},r=>process.exit(r.statusCode===200?0:1)).on("error",()=>process.exit(1)).on("timeout",function(){this.destroy()})' >/dev/null 2>&1
 }
 
-# True once the app has answered twice in a row, so one that starts and then crashes does not count.
-started() {
-  local deadline=$((SECONDS + START_WAIT)) good=0
-  while [ "$SECONDS" -lt "$deadline" ]; do
+# Starts the app and waits for it to answer twice in a row, so one that starts and then crashes does not count.
+start_app() {
+  local left="$CHECKS" good=0
+  limited 600 docker compose up -d >>"$LOG" 2>&1 || return 1
+  while [ "$left" -gt 0 ]; do
     if answers; then
       good=$((good + 1))
       [ "$good" -lt 2 ] || return 0
     else
       good=0
     fi
+    left=$((left - 1))
     sleep "$PAUSE"
   done
   return 1
 }
+
+cleared() {
+  rm -f "$MARKER"
+  quick rmi "$KEEP" >/dev/null 2>&1
+}
+
+# Restarts on the new version, or goes back to the kept one. Runs again after an interruption.
+finish() {
+  local phase tries ref
+  read -r phase tries ref <"$MARKER"
+  case "$tries" in '' | *[!0-9]*) tries=99 ;; esac
+  tries=$((tries + 1))
+  if [ -z "$ref" ] || [ "$tries" -gt 5 ]; then
+    log "Giving up. The kept version is still in Docker as $KEEP. See docs/upgrade-rollback.md"
+    rm -f "$MARKER"
+    return 1
+  fi
+  echo "$phase $tries $ref" >"$MARKER"
+
+  if [ "$phase" = new ]; then
+    if start_app; then
+      step "done"
+      cleared
+      return 0
+    fi
+    # Docker itself stopping says nothing about the new version: leave it for the next run.
+    if ! docker_up; then
+      log "Docker stopped answering; will finish later"
+      return 1
+    fi
+    log "The new version did not answer; its last messages:"
+    quick compose logs --no-color --tail 50 >>"$LOG" 2>&1
+    log "Going back to the previous version"
+    echo "back $tries $ref" >"$MARKER"
+  fi
+  if quick tag "$KEEP" "$ref" >>"$LOG" 2>&1 && start_app; then
+    step rolled_back
+    cleared
+  else
+    log "The previous version did not answer yet; will try again"
+  fi
+  return 1
+}
+
+if [ -f "$MARKER" ]; then
+  log "Finishing an update that was interrupted"
+  # Right after a restart Docker needs a while.
+  left="$CHECKS"
+  until docker_up; do
+    left=$((left - 1))
+    [ "$left" -gt 0 ] || exit 1
+    sleep "$PAUSE"
+  done
+  finish
+  exit
+fi
 
 ID="$(container)"
 [ -n "$ID" ] || exit 0
@@ -233,48 +327,47 @@ report helper "{\"helper\":1,\"at\":$(date +%s),\"tag\":\"${TAG:-latest}\"}"
 
 [ -e data/update/request ] || [ -L data/update/request ] || exit 0
 
+# Keep the Mac awake until this is over.
+if command -v caffeinate >/dev/null 2>&1; then
+  caffeinate -i -w $$ >/dev/null 2>&1 &
+fi
 if [ -f "$LOG" ]; then
   tail -n 300 "$LOG" >"$LOG.new" && mv -f "$LOG.new" "$LOG"
 fi
-log "Update requested"
-# Take the request first, so nothing that goes wrong below can repeat by itself.
-if ! docker exec "$ID" rm -rf /data/update/request >/dev/null 2>&1; then
-  log "Could not take the request; stopping"
-  exit 1
-fi
+# Take the request first, so nothing that goes wrong below can repeat by itself. One left from before the Mac went to
+# sleep is dropped: nobody is waiting for it, and it could be Sunday morning by now.
+quick exec "$ID" sh -c 'new="$(find /data/update/request -maxdepth 0 -mmin -5 2>/dev/null)"; rm -rf /data/update/request || exit 1; [ -n "$new" ] || exit 3' >/dev/null 2>&1
+case $? in
+  0) log "Update requested" ;;
+  3)
+    log "Dropped an old update request"
+    exit 0
+    ;;
+  *)
+    log "Could not take the update request; stopping"
+    exit 1
+    ;;
+esac
 
-OLD="$(docker inspect -f '{{.Image}}' "$ID" 2>/dev/null)"
-REF="$(docker inspect -f '{{.Config.Image}}' "$ID" 2>/dev/null)"
+OLD="$(quick inspect -f '{{.Image}}' "$ID" 2>/dev/null)"
+# The name Docker will start next, from .env. It differs from the running one if .env was edited since.
+REF="$(quick compose config --images "$SERVICE" 2>/dev/null | head -n 1)"
 step downloading
 # Name the image in use, so Docker keeps it for going back.
-if [ -z "$OLD" ] || [ -z "$REF" ] || ! docker tag "$OLD" "$KEEP" >>"$LOG" 2>&1; then
+if [ -z "$OLD" ] || [ -z "$REF" ] || ! quick tag "$OLD" "$KEEP" >>"$LOG" 2>&1; then
   log "Could not keep the current version; not updating"
   step download_failed
   exit 1
 fi
-if ! docker compose pull -q >>"$LOG" 2>&1; then
-  docker rmi "$KEEP" >/dev/null 2>&1
+if ! limited 2400 docker compose pull -q >>"$LOG" 2>&1; then
+  quick rmi "$KEEP" >/dev/null 2>&1
   step download_failed
   exit 1
 fi
 
 step restarting
-if docker compose up -d >>"$LOG" 2>&1 && started; then
-  step "done"
-  docker rmi "$KEEP" >/dev/null 2>&1
-  exit 0
-fi
-
-log "The new version did not answer; its last messages:"
-docker compose logs --no-color --tail 50 >>"$LOG" 2>&1
-log "Going back to the previous version"
-if docker tag "$KEEP" "$REF" >>"$LOG" 2>&1 && docker compose up -d >>"$LOG" 2>&1 && started; then
-  step rolled_back
-  docker rmi "$KEEP" >/dev/null 2>&1
-else
-  log "The previous version did not answer either. See docs/upgrade-rollback.md"
-fi
-exit 1
+echo "new 0 $REF" >"$MARKER"
+finish
 UPDATER
   chmod 755 "${full}/updater.sh.new" && mv -f "${full}/updater.sh.new" "${full}/updater.sh" || return 1
   cat >"$plist" <<PLIST || return 1
@@ -301,12 +394,18 @@ UPDATER
 </plist>
 PLIST
   launchctl bootout "${domain}/${LABEL}" >/dev/null 2>&1 || true
+  forget_updater || return 1
   # Removing an earlier copy finishes in the background, so the first tries can fail.
   tries=0
-  while [ "$tries" -lt 5 ]; do
-    if launchctl bootstrap "$domain" "$plist" >/dev/null 2>&1; then
-      return 0
-    fi
+  until launchctl bootstrap "$domain" "$plist" >/dev/null 2>&1; do
+    tries=$((tries + 1))
+    [ "$tries" -lt 5 ] || return 1
+    sleep 1
+  done
+  # macOS can stop it from running (for example in the Documents folder), so wait for it to check in.
+  tries=0
+  while [ "$tries" -lt 30 ]; do
+    [ ! -e "${full}/data/update-status/helper.json" ] || return 0
     tries=$((tries + 1))
     sleep 1
   done
@@ -317,8 +416,11 @@ if [ "$UPDATER" -eq 1 ] && command -v launchctl >/dev/null 2>&1; then
   if install_updater; then
     printf 'Added the update helper, so you can update from the app. Your Mac may say a background item was added.\n'
   else
+    remove_updater
     printf 'The update helper could not be added. The app works; to update it, use the Upgrade line below.\n' >&2
   fi
+elif [ "$UPDATER" -eq 0 ] && command -v launchctl >/dev/null 2>&1; then
+  remove_updater
 fi
 
 cat <<INFO

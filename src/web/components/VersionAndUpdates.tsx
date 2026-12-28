@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
+import { Link } from 'react-router';
 import { isUpdateActive, type UpdateJob } from '../../shared/updates';
 import { api, friendlyError, type UpdateCheck } from '../api';
 import { httpUrl } from '../format';
@@ -27,7 +28,7 @@ function JobMessage({ job, current }: { job: UpdateJob; current: string }) {
         </p>
       );
     case 'unchanged':
-      return <p role="status">The update finished, but this install is still on {current}. It’s set to follow a different kind of release.</p>;
+      return <p role="status">The update finished, but this install is still on {current}. The new version may not be ready to download yet. Try again later.</p>;
     case 'download_failed':
       return (
         <p role="alert" className="error">
@@ -37,7 +38,7 @@ function JobMessage({ job, current }: { job: UpdateJob; current: string }) {
     case 'rolled_back':
       return (
         <p role="alert" className="error">
-          Version {job.target} didn’t start, so the app went back to {current}. Nothing was lost.
+          Version {job.target} didn’t start, so the app went back to {current}. Nothing was lost. To report it, use <Link to="/settings?tab=logs">Copy diagnostics</Link>.
         </p>
       );
     case 'not_picked_up':
@@ -60,6 +61,7 @@ function TerminalUpdate() {
     <div>
       <p>To update, open Terminal on the computer that runs the app, paste this line and press Return:</p>
       <CopyText text={TERMINAL_LINE} />
+      <p className="muted small">If the app is installed in another folder, use that one after cd. On Proxmox it’s /opt/pco-playlist-sync, inside the container.</p>
     </div>
   );
 }

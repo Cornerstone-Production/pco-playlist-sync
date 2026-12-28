@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { chmodSync, existsSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { makeTempDir } from '../helpers/db.js';
@@ -8,28 +8,38 @@ const installer = readFileSync(new URL('../../scripts/install-mac.sh', import.me
 const updater = /<<'UPDATER'[^\n]*\n([\s\S]*?)\nUPDATER\n/.exec(installer)![1]!;
 
 /**
- * A stand-in for docker. "Images" are names: `state/ref` is what the tag points at, `state/running` what the container
- * runs, `state/keep` the kept copy. Pulling points the tag at "new". `state/broken` lists images that never answer.
+ * A stand-in for docker. "Images" are names: `ref-<tag>` is what a tag points at, `running` what the container runs.
+ * `compose-ref` is the tag .env asks for. Pulling points that tag at "new". `broken` lists images that never answer.
  */
 const FAKE_DOCKER = `#!/bin/bash
 S="$FAKE_STATE"
 echo "$*" >>"$S/calls"
+want="$S/ref-$(cat "$S/compose-ref")"
+[ ! -e "$S/docker-down" ] || exit 1
 case "$*" in
-  "compose ps -q pco-playlist-sync") [ -e "$S/stopped" ] || echo cid ;;
-  "exec cid rm -rf /data/update/request") [ ! -e "$S/exec-fails" ] && rm -rf data/update/request ;;
+  info) ;;
+  "compose ps -q pco-playlist-sync") [ ! -s "$S/running" ] || echo cid ;;
+  "compose config --images pco-playlist-sync") cat "$S/compose-ref" ;;
+  "exec cid sh -c new="*)
+    [ ! -e "$S/exec-fails" ] || exit 1
+    rm -rf data/update/request
+    [ ! -e "$S/old-request" ] || exit 3 ;;
   "exec cid node"*) ! grep -qx "$(cat "$S/running")" "$S/broken" 2>/dev/null ;;
-  "exec -i cid sh"*) cat >"$S/$(basename "\${!#}").json"; cat "$S/$(basename "\${!#}").json" >>"$S/reports"; echo >>"$S/reports" ;;
+  "exec -i cid sh"*) f="$S/$(basename "\${!#}").json"; cat >"$f"; cat "$f" >>"$S/reports"; echo >>"$S/reports" ;;
   "inspect -f {{.Image}} cid") cat "$S/running" ;;
-  "inspect -f {{.Config.Image}} cid") echo app:latest ;;
-  "tag old worship-playlist-sync-previous:latest") echo old >"$S/keep" ;;
-  "tag worship-playlist-sync-previous:latest app:latest") cat "$S/keep" >"$S/ref" ;;
-  "compose pull -q") [ ! -e "$S/offline" ] && echo new >"$S/ref" ;;
-  "compose up -d") cat "$S/ref" >"$S/running" ;;
-  "rmi worship-playlist-sync-previous:latest") rm -f "$S/keep" ;;
+  "tag old worship-playlist-sync-previous:latest") echo old >"$S/ref-worship-playlist-sync-previous:latest" ;;
+  "tag worship-playlist-sync-previous:latest "*) cat "$S/ref-worship-playlist-sync-previous:latest" >"$S/ref-$3" ;;
+  "compose pull -q") [ ! -e "$S/offline" ] && echo new >"$want" ;;
+  "compose up -d")
+    if [ -e "$S/dies-on-up" ]; then : >"$S/running"; mv "$S/dies-on-up" "$S/docker-down"; exit 1; fi
+    if [ -e "$S/killed-on-up" ]; then : >"$S/running"; rm "$S/killed-on-up"; kill -9 "$(cat "$S/pid")"; exit 1; fi
+    cat "$want" >"$S/running" ;;
+  "rmi worship-playlist-sync-previous:latest") rm -f "$S/ref-worship-playlist-sync-previous:latest" ;;
   "compose logs"*) echo "boom" ;;
   *) echo "unexpected: $*" >>"$S/unexpected"; exit 1 ;;
 esac
 `;
+const KEEP = 'ref-worship-playlist-sync-previous:latest';
 
 function setup(env = 'PPS_VERSION=beta\n') {
   const { dir } = makeTempDir();
@@ -42,20 +52,23 @@ function setup(env = 'PPS_VERSION=beta\n') {
   writeFileSync(join(bin, 'docker'), FAKE_DOCKER);
   chmodSync(join(bin, 'docker'), 0o755);
   writeFileSync(join(state, 'running'), 'old\n');
-  writeFileSync(join(state, 'ref'), 'old\n');
+  writeFileSync(join(state, 'compose-ref'), 'app:latest');
+  writeFileSync(join(state, 'ref-app:latest'), 'old\n');
   const read = (f: string) => (existsSync(join(state, f)) ? readFileSync(join(state, f), 'utf8').trim() : null);
   return {
     root,
     state,
     read,
     request: join(root, 'data', 'update', 'request'),
+    marker: join(root, '.updating'),
+    clear: (name: string) => rmSync(join(state, name)),
     flag: (name: string, body = '') => writeFileSync(join(state, name), body),
     steps: () => (read('reports') ?? '').split('\n').flatMap((l) => (l ? [JSON.parse(l) as { step?: string }] : [])).flatMap((r) => r.step ?? []),
     run: () => {
       try {
-        execFileSync('/bin/bash', [join(root, 'updater.sh')], {
+        execFileSync('/bin/bash', ['-c', 'echo $$ >"$FAKE_STATE/pid"; exec /bin/bash "$0"', join(root, 'updater.sh')], {
           cwd: '/',
-          env: { HOME: dir, FAKE_STATE: state, PPS_UPDATER_PATH: `${bin}:/usr/bin:/bin`, PPS_UPDATER_START_WAIT: '2', PPS_UPDATER_PAUSE: '0.1' },
+          env: { HOME: dir, FAKE_STATE: state, PPS_UPDATER_PATH: `${bin}:/usr/bin:/bin`, PPS_UPDATER_CHECKS: '4', PPS_UPDATER_PAUSE: '0.02', PPS_UPDATER_TICK: '0.01' },
         });
         return 0;
       } catch (e) {
@@ -70,7 +83,7 @@ describe('the Mac update helper', () => {
     const t = setup();
     expect(t.run()).toBe(0);
     expect(JSON.parse(t.read('helper.json')!)).toEqual({ helper: 1, at: expect.any(Number) as number, tag: 'beta' });
-    expect(t.read('calls')).not.toMatch(/pull|up -d|rm -rf/);
+    expect(t.read('calls')).not.toMatch(/pull|up -d|new=/);
     expect(t.read('unexpected')).toBeNull();
   });
 
@@ -91,8 +104,9 @@ describe('the Mac update helper', () => {
     expect(t.steps()).toEqual(['downloading', 'restarting', 'done']);
     expect(t.read('running')).toBe('new');
     expect(existsSync(t.request)).toBe(false);
-    expect(t.read('keep')).toBeNull();
-    expect(t.read('calls')!.indexOf('rm -rf')).toBeLessThan(t.read('calls')!.indexOf('compose pull'));
+    expect(t.read(KEEP)).toBeNull();
+    expect(existsSync(t.marker)).toBe(false);
+    expect(t.read('calls')!.indexOf('new=')).toBeLessThan(t.read('calls')!.indexOf('compose pull'));
     expect(t.read('unexpected')).toBeNull();
   });
 
@@ -123,7 +137,50 @@ describe('the Mac update helper', () => {
     writeFileSync(t.request, '1');
     expect(t.run()).toBe(1);
     expect(t.steps()).toEqual(['downloading', 'restarting']);
-    expect(t.read('keep')).toBe('old'); // still there for a person to use
+    expect(t.read(KEEP)).toBe('old');
+    // It keeps trying to go back on later runs, then stops and leaves the kept version for a person.
+    for (let i = 0; i < 5; i++) t.run();
+    expect(existsSync(t.marker)).toBe(false);
+    expect(t.read(KEEP)).toBe('old');
+    const calls = t.read('calls')!.length;
+    t.run();
+    expect(t.read('calls')!.slice(calls)).not.toContain('up -d');
+  });
+
+  it('goes back to the version that ran, even when .env was changed to another tag', () => {
+    const t = setup('PPS_VERSION=latest\n');
+    t.flag('compose-ref', 'app:other');
+    t.flag('broken', 'new\n');
+    writeFileSync(t.request, '1');
+    t.run();
+    expect(t.read('running')).toBe('old');
+    expect(t.steps()).toEqual(['downloading', 'restarting', 'rolled_back']);
+  });
+
+  it.each([
+    ['killed', 'killed-on-up', () => undefined],
+    ['cut off from Docker', 'dies-on-up', (t: ReturnType<typeof setup>) => t.clear('docker-down')],
+  ])('finishes on the next run when it is %s in the middle of the restart', (_n, flag, recover) => {
+    const t = setup();
+    t.flag(flag);
+    writeFileSync(t.request, '1');
+    expect(t.run()).not.toBe(0);
+    expect(t.read('running')).toBe(''); // the app is down
+    expect(existsSync(t.marker)).toBe(true);
+    recover(t);
+    expect(t.run()).toBe(0);
+    expect(t.read('running')).toBe('new');
+    expect(t.steps()).toEqual(['downloading', 'restarting', 'done']);
+    expect(existsSync(t.marker)).toBe(false);
+  });
+
+  it('drops a request from before the Mac slept', () => {
+    const t = setup();
+    t.flag('old-request');
+    writeFileSync(t.request, '1');
+    expect(t.run()).toBe(0);
+    expect(existsSync(t.request)).toBe(false);
+    expect(t.read('calls')).not.toContain('pull');
   });
 
   it('stops when the request cannot be taken, so it cannot loop', () => {
@@ -136,7 +193,7 @@ describe('the Mac update helper', () => {
 
   it('does nothing while the app is stopped', () => {
     const t = setup();
-    t.flag('stopped');
+    t.flag('running');
     writeFileSync(t.request, '1');
     expect(t.run()).toBe(0);
     expect(t.read('calls')).toBe('compose ps -q pco-playlist-sync');
