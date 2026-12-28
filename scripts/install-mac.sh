@@ -336,6 +336,7 @@ if [ -f "$LOG" ]; then
 fi
 # Take the request first, so nothing that goes wrong below can repeat by itself. One left from before the Mac went to
 # sleep is dropped: nobody is waiting for it, and it could be Sunday morning by now.
+# shellcheck disable=SC2016  # expanded by the shell in the container
 quick exec "$ID" sh -c 'new="$(find /data/update/request -maxdepth 0 -mmin -5 2>/dev/null)"; rm -rf /data/update/request || exit 1; [ -n "$new" ] || exit 3' >/dev/null 2>&1
 case $? in
   0) log "Update requested" ;;
