@@ -9,6 +9,7 @@ import { Icon } from '../components/Icon';
 import { PlanChecklist, usePlanWindow } from '../components/PlanChecklist';
 import { PlanList, useSetlistPlans, useWindow } from '../components/PlanList';
 import { plansSummary, setlistSummary, songbookSummary } from '../planSummary';
+import { SharePlaylist } from '../components/SharePlaylist';
 import { SkipWordsField } from '../components/SkipWordsField';
 import { namePlanFrom } from '../../shared/playlistName';
 import { focusNameProblemOnEnter, namePlanOf, nameReady, nextPlanOf, PlaylistNameField } from '../components/PlaylistNameField';
@@ -381,6 +382,7 @@ function PlanSummary({ m, globalWords }: { m: Mapping; globalWords: string[] | u
 function MappingPanel({ m }: { m: Mapping }) {
   const qc = useQueryClient();
   const [editing, setEditing] = useState(false);
+  const [sharing, setSharing] = useState(false);
   const del = useMappingMutation(() => api.deleteMapping(m.id));
   const refresh = useMutation({
     mutationFn: () => api.syncMapping(m.id),
@@ -480,6 +482,11 @@ function MappingPanel({ m }: { m: Mapping }) {
         <Link className="button secondary" to={`/playlists/${encodeURIComponent(m.id)}/songs`} aria-label={`Songs on ${m.name}`}>
           Songs
         </Link>
+        {SPOTIFY_ID.test(m.spotifyPlaylistId) && (
+          <button type="button" className="secondary" aria-expanded={sharing} aria-label={`Share ${m.name}`} onClick={() => setSharing(!sharing)}>
+            Share
+          </button>
+        )}
         <span className="card-actions-end">
           <ConfirmAction
             label="Delete"
@@ -493,6 +500,7 @@ function MappingPanel({ m }: { m: Mapping }) {
           />
         </span>
       </div>
+      {sharing && <SharePlaylist m={m} />}
       {editing && <EditMapping key={m.updatedAt} m={m} onDone={() => setEditing(false)} />}
     </article>
   );

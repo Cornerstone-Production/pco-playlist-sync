@@ -33,7 +33,7 @@ One thing to know: the app is in charge of the playlists it makes. If you add or
 
 - [ ] **A computer that stays on**, such as an office Mac or a Mac mini. Playlists only update while it's on and awake, so a laptop that gets closed isn't a good choice.
 - [ ] **A Planning Center login** that can see your service plans.
-- [ ] **A Spotify Premium account** to own the playlists. Your team can listen with any Spotify account.
+- [ ] **A Spotify Premium account** to own the playlists. Your team can listen with any Spotify account: click **Share** on a playlist for its link and a QR code.
 - [ ] **About 45 minutes** the first time.
 
 You don't need to know how to code. You'll paste one line into an app that's already on your Mac.

@@ -204,7 +204,7 @@ export function createSpotifyMock() {
         const body = (await request.json()) as { name?: string; public?: boolean; description?: string };
         if (!body.name) return err(400, 'name required');
         created += 1;
-        const id = `pl-${created}`;
+        const id = `pl${created}x`.padEnd(22, '0'); // base62 and 22 long, like Spotify’s
         state.playlists.set(id, { ownerId: state.me.id, name: body.name, public: body.public ?? true, trackUris: [], snapshotId: 'snap-0', description: body.description ?? null });
         return HttpResponse.json({ id, name: body.name, public: body.public ?? true, owner: { id: state.me.id }, snapshot_id: 'snap-0' }, { status: 201 });
       }),
