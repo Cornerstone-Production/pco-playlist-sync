@@ -6,7 +6,7 @@ This guide takes you from nothing to a working playlist. Do the steps in order. 
 
 You don't need any technical experience. If a step doesn't look the way it's described, check [If something goes wrong](#if-something-goes-wrong).
 
-> **This guide is new.** Nobody has followed it from start to finish on a Windows PC yet, so a screen may look a little different. If you get stuck, or if it all works, please [tell us](https://github.com/jmheist/pco-playlist-sync/issues).
+> **This guide is new.** Nobody has followed it from start to finish on a Windows PC yet, so a screen may look a little different. If you get stuck, or if it all works, please [tell us](https://github.com/Cornerstone-Production/pco-playlist-sync/issues).
 
 ## Before you start
 
@@ -60,7 +60,7 @@ Docker Desktop is an app that runs Worship Playlist Sync in the background. You'
 
    <!-- install-line: checked on Windows by .github/workflows/pr.yml -->
    ```powershell
-   mkdir -Force ~/pco-playlist-sync | Out-Null; cd ~/pco-playlist-sync; irm https://raw.githubusercontent.com/jmheist/pco-playlist-sync/dev/compose.windows.yaml -OutFile compose.yaml; if (!(Test-Path .env)) { Set-Content .env 'PPS_VERSION=beta' }; docker compose pull; docker compose up -d
+   mkdir -Force ~/pco-playlist-sync | Out-Null; cd ~/pco-playlist-sync; irm https://raw.githubusercontent.com/Cornerstone-Production/pco-playlist-sync/dev/compose.windows.yaml -OutFile compose.yaml; if (!(Test-Path .env)) { Set-Content .env 'PPS_VERSION=beta' }; docker compose pull; docker compose up -d
    ```
 
 3. Wait a few minutes while it downloads. If Windows asks whether to let Docker through the firewall, click **Allow**.
@@ -140,7 +140,7 @@ It's always safe to do Step 3 again. It won't erase anything.
 
 **Don't delete the app's volume in Docker Desktop.** It's called `pco-playlist-sync-data`, and it holds your playlists and settings.
 
-Still stuck? [Tell us on GitHub](https://github.com/jmheist/pco-playlist-sync/issues). Say which step you're on and what you see. A screenshot helps, but cover up any passwords, secrets or keys first.
+Still stuck? [Tell us on GitHub](https://github.com/Cornerstone-Production/pco-playlist-sync/issues). Say which step you're on and what you see. A screenshot helps, but cover up any passwords, secrets or keys first.
 
 ---
 

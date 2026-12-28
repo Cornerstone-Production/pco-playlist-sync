@@ -46,7 +46,7 @@ You don't need to know how to code. On a Mac or a Windows PC, the only technical
 
 **On a Mac:** follow the **[step-by-step Mac guide](docs/install-mac.md)**. It walks you through every click.
 
-**On a Windows PC:** follow the **[step-by-step Windows guide](docs/install-windows.md)**. It's new, so please [tell us how it goes](https://github.com/jmheist/pco-playlist-sync/issues).
+**On a Windows PC:** follow the **[step-by-step Windows guide](docs/install-windows.md)**. It's new, so please [tell us how it goes](https://github.com/Cornerstone-Production/pco-playlist-sync/issues).
 
 **On a server (Proxmox, Linux or Raspberry Pi):** follow the [server guide](docs/install-proxmox.md). This one is for people who already run a server.
 
@@ -54,7 +54,7 @@ You don't need to know how to code. On a Mac or a Windows PC, the only technical
 <summary>On a Mac, with Docker already running, and know your way around Terminal?</summary>
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/jmheist/pco-playlist-sync/dev/scripts/install-mac.sh | bash -s -- --version beta
+curl -fsSL https://raw.githubusercontent.com/Cornerstone-Production/pco-playlist-sync/dev/scripts/install-mac.sh | bash -s -- --version beta
 ```
 
 This installs the beta, the only version available until the first stable release. Then follow the setup steps in your browser.
@@ -64,7 +64,7 @@ This installs the beta, the only version available until the first stable releas
 ## Help
 
 - **Something isn't working?** Start with "If something goes wrong" [for a Mac](docs/install-mac.md#if-something-goes-wrong) or [for Windows](docs/install-windows.md#if-something-goes-wrong).
-- **Still stuck, or have an idea?** [Tell us on GitHub](https://github.com/jmheist/pco-playlist-sync/issues). You'll need a free GitHub account.
+- **Still stuck, or have an idea?** [Tell us on GitHub](https://github.com/Cornerstone-Production/pco-playlist-sync/issues). You'll need a free GitHub account.
 
 | I want to… | Guide |
 |---|---|

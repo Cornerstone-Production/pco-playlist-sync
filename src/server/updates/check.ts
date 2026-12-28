@@ -5,7 +5,7 @@
  * "repository" field instead when it names a GitHub repo (see repoFromPackage). A repo whose owner is the old
  * placeholder "OWNER" makes no request and reports nothing.
  */
-export const REPO = 'jmheist/pco-playlist-sync';
+export const REPO = 'Cornerstone-Production/pco-playlist-sync';
 const PLACEHOLDER_OWNER = 'OWNER';
 
 /** "owner/name" from a package.json "repository" field (shorthand, github: prefix, URL or { url }); null otherwise. */

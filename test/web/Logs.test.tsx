@@ -222,7 +222,7 @@ describe('Logs: diagnostics', () => {
     expect(await screen.findByText('Copied')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Open a GitHub issue with these details' })).toHaveAttribute(
       'href',
-      `https://github.com/jmheist/pco-playlist-sync/issues/new?body=${encodeURIComponent('version 1.2.3 & more')}`,
+      `https://github.com/Cornerstone-Production/pco-playlist-sync/issues/new?body=${encodeURIComponent('version 1.2.3 & more')}`,
     );
   });
 });

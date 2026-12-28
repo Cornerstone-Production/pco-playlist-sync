@@ -11,7 +11,7 @@ There are three ways to run the app on a server:
 Run this on the **Proxmox host**, as root (for example in the host's Shell in the web UI):
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/jmheist/pco-playlist-sync/dev/scripts/install-proxmox.sh | bash -s -- --version beta
+curl -fsSL https://raw.githubusercontent.com/Cornerstone-Production/pco-playlist-sync/dev/scripts/install-proxmox.sh | bash -s -- --version beta
 ```
 
 It asks four questions. Press Enter to accept the default shown in brackets.
@@ -82,7 +82,7 @@ Use Proxmox's own backup (Datacenter, Backup) for the container. It covers the a
 4. Create `.env` next to it:
 
    ```
-   PPS_OWNER=jmheist
+   PPS_OWNER=cornerstone-production
    PPS_VERSION=beta
    ```
 

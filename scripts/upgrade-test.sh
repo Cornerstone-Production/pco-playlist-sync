@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Upgrade and one-version rollback test.
 # Usage: upgrade-test.sh <old-tag> <new-image>
-#   <old-tag>    a tag of ghcr.io/${PPS_OWNER:-jmheist}/pco-playlist-sync (e.g. 0.9.0), or a full image reference
+#   <old-tag>    a tag of ghcr.io/${PPS_OWNER:-cornerstone-production}/pco-playlist-sync (e.g. 0.9.0), or a full image reference
 #   <new-image>  a full image reference (e.g. pps:test or ghcr.io/owner/pco-playlist-sync:1.0.0-beta.1)
 # Starts <old-tag> on an empty temp volume, creates the owner, an invite and a settings change, swaps to
 # <new-image>, checks sign-in/settings/audit, makes another change, swaps back to <old-tag> and checks again.
@@ -15,7 +15,7 @@ set -euo pipefail
 
 OLD_ARG="$1"
 NEW_IMAGE="$2"
-REPO="ghcr.io/${PPS_OWNER:-jmheist}/pco-playlist-sync"
+REPO="ghcr.io/${PPS_OWNER:-cornerstone-production}/pco-playlist-sync"
 case "$OLD_ARG" in
   */* | *:*) OLD_IMAGE="$OLD_ARG" ;;
   *) OLD_IMAGE="${REPO}:${OLD_ARG}" ;;

@@ -3,15 +3,15 @@ import { api } from '../api';
 import { useTheme } from '../theme/ThemeProvider';
 import type { ColorMode } from '../theme/storage';
 
-export const REPORT_URL = 'https://github.com/jmheist/pco-playlist-sync/issues/new/choose';
-export const USAGE_DOCS_URL = 'https://github.com/jmheist/pco-playlist-sync/blob/dev/docs/usage-reporting.md';
-const NEW_ISSUE_URL = 'https://github.com/jmheist/pco-playlist-sync/issues/new';
+export const REPORT_URL = 'https://github.com/Cornerstone-Production/pco-playlist-sync/issues/new/choose';
+export const USAGE_DOCS_URL = 'https://github.com/Cornerstone-Production/pco-playlist-sync/blob/dev/docs/usage-reporting.md';
+const NEW_ISSUE_URL = 'https://github.com/Cornerstone-Production/pco-playlist-sync/issues/new';
 
 /** A new-issue link with the diagnostics text as its body, cut to 6,000 characters so the URL stays usable. */
 export function issueUrlWithDiagnostics(text: string): string {
   return `${NEW_ISSUE_URL}?body=${encodeURIComponent(text.slice(0, 6000))}`;
 }
-export const HELP_URL = 'https://github.com/jmheist/pco-playlist-sync#readme';
+export const HELP_URL = 'https://github.com/Cornerstone-Production/pco-playlist-sync#readme';
 
 const CHOICES: { value: ColorMode; label: string }[] = [
   { value: 'system', label: 'Match my computer' },

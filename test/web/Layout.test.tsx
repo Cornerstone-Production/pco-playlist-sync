@@ -81,11 +81,11 @@ describe('Footer', () => {
     const report = within(footer).getByRole('link', {
       name: 'Report a problem or suggest an idea',
     });
-    expect(report).toHaveAttribute('href', 'https://github.com/jmheist/pco-playlist-sync/issues/new/choose');
+    expect(report).toHaveAttribute('href', 'https://github.com/Cornerstone-Production/pco-playlist-sync/issues/new/choose');
     expect(report).toHaveAttribute('target', '_blank');
     expect(report).toHaveAttribute('rel', 'noopener noreferrer');
     const help = within(footer).getByRole('link', { name: 'Help' });
-    expect(help).toHaveAttribute('href', 'https://github.com/jmheist/pco-playlist-sync#readme');
+    expect(help).toHaveAttribute('href', 'https://github.com/Cornerstone-Production/pco-playlist-sync#readme');
     expect(help).toHaveAttribute('rel', 'noopener noreferrer');
   });
 
@@ -155,7 +155,7 @@ describe('Footer: diagnostics link', () => {
     app();
     const link = await screen.findByRole('link', { name: 'Report a problem or suggest an idea' });
     await waitFor(() => expect(link.getAttribute('href')).toContain('issues/new?body='));
-    expect(link.getAttribute('href')).toBe(`https://github.com/jmheist/pco-playlist-sync/issues/new?body=${encodeURIComponent('v1 details')}`);
+    expect(link.getAttribute('href')).toBe(`https://github.com/Cornerstone-Production/pco-playlist-sync/issues/new?body=${encodeURIComponent('v1 details')}`);
   });
 
   it('keeps the plain link on a 401', async () => {
@@ -163,6 +163,6 @@ describe('Footer: diagnostics link', () => {
     app();
     const link = await screen.findByRole('link', { name: 'Report a problem or suggest an idea' });
     await new Promise((r) => setTimeout(r, 50));
-    expect(link).toHaveAttribute('href', 'https://github.com/jmheist/pco-playlist-sync/issues/new/choose');
+    expect(link).toHaveAttribute('href', 'https://github.com/Cornerstone-Production/pco-playlist-sync/issues/new/choose');
   });
 });

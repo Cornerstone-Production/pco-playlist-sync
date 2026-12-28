@@ -17,7 +17,7 @@ These are checked by tests and CI. Please do not work around them.
 You need Node 24 and npm.
 
 ```sh
-git clone https://github.com/jmheist/pco-playlist-sync.git
+git clone https://github.com/Cornerstone-Production/pco-playlist-sync.git
 cd pco-playlist-sync
 npm ci
 ```
@@ -76,7 +76,7 @@ feat!: drop the legacy export        (or a "BREAKING CHANGE:" footer)
 
 `release-please-config.json` contains `"release-as": "0.1.0"` so that the first stable release is 0.1.0. **Remove that line right after 0.1.0 ships.** If it stays, every later release is still versioned 0.1.0.
 
-Until then, `README.md`, `docs/install-mac.md`, `docs/install-windows.md` and `docs/install-proxmox.md` give the beta install command, because the stable one returns a 404. **Right after 0.1.0 ships**, change those commands to `https://github.com/jmheist/pco-playlist-sync/releases/latest/download/install-mac.sh` (or `install-proxmox.sh`) without `--version beta`, and `PPS_VERSION=beta` to `latest`. The Windows line downloads `compose.windows.yaml` from the same place.
+Until then, `README.md`, `docs/install-mac.md`, `docs/install-windows.md` and `docs/install-proxmox.md` give the beta install command, because the stable one returns a 404. **Right after 0.1.0 ships**, change those commands to `https://github.com/Cornerstone-Production/pco-playlist-sync/releases/latest/download/install-mac.sh` (or `install-proxmox.sh`) without `--version beta`, and `PPS_VERSION=beta` to `latest`. The Windows line downloads `compose.windows.yaml` from the same place.
 
 #### Repository settings you need once
 

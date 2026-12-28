@@ -51,7 +51,7 @@ jobs:
           $guide = Get-Content -Raw docs/install-windows.md
           $m = [regex]::Match($guide, '(?s)<!-- install-line.*?```powershell\s+(.*?)\s+```')
           if (!$m.Success) { throw 'No install line in the guide' }
-          $published = 'jmheist/pco-playlist-sync/dev/'
+          $published = 'Cornerstone-Production/pco-playlist-sync/dev/'
           if (!$m.Groups[1].Value.Contains($published)) { throw 'The install line no longer downloads from dev: update this check' }
           $line = $m.Groups[1].Value.Replace($published, "$env:HEAD/")
           $script:calls = @()

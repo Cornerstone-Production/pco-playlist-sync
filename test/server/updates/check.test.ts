@@ -111,7 +111,7 @@ describe('checkForUpdate', () => {
     expect(await checkForUpdate('1.0.0', 'stable', fetchOf([rel('v2.0.0-beta.1', { prerelease: true })]), { repo: R })).toBeNull();
     const f = fetchOf(releases);
     expect(await checkForUpdate('dev', 'stable', f, { repo: R })).toBeNull();
-    expect(REPO).toBe('jmheist/pco-playlist-sync');
+    expect(REPO).toBe('Cornerstone-Production/pco-playlist-sync');
     expect(await checkForUpdate('1.0.0', 'stable', f, { repo: 'OWNER/pco-playlist-sync' })).toBeNull();
     expect(f).not.toHaveBeenCalled();
   });
