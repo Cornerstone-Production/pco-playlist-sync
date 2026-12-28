@@ -106,7 +106,19 @@ describe('job()', () => {
     t.installer.request({ target: '0.2.0', auto: false });
     t.step(step);
     if (step === 'restarting') t.later(2 * 3_600_000);
+    expect(t.at('0.2.0').lastJob()?.state).toBe('updated');
+  });
+
+  it('says "updated" for 10 minutes, but a failure for a day', () => {
+    const t = setup();
+    t.installer.request({ target: '0.2.0', auto: false });
+    t.step('done');
+    t.later(9 * 60_000);
     expect(t.at('0.2.0').job()?.state).toBe('updated');
+    t.later(2 * 60_000);
+    expect(t.at('0.2.0').job()).toBeNull();
+    t.step('rolled_back');
+    expect(t.installer.job()?.state).toBe('rolled_back');
   });
 
   it('a withdrawn request followed by the Terminal line counts as updated', () => {

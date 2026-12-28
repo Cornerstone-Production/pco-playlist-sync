@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { cleanup, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { UpdateJobState } from '../../src/shared/updates';
@@ -91,6 +91,20 @@ describe('VersionAndUpdates', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Check for updates' }));
     expect(await screen.findByRole('button', { name: 'Update now' })).toBeInTheDocument();
     expect(calls.filter((c) => c.method === 'POST').map((c) => c.path)).toEqual(['/api/updates/check']);
+  });
+
+  it('drops the old "Updated to" message once something newer is out, or after checking again', async () => {
+    const done = { ...job('updated'), target: '0.1.0' };
+    const same = { ...NEWER, latest: '0.1.0', newer: false };
+    show(check({ job: done }));
+    expect(await screen.findByText(/0\.2\.0 is available/)).toBeInTheDocument();
+    expect(screen.queryByText(/^Updated to/)).not.toBeInTheDocument();
+    cleanup();
+    show(check({ update: same, job: done }), { 'POST /api/updates/check': check({ update: same, job: done }) });
+    expect(await screen.findByText('Updated to 0.1.0.')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Check for updates' }));
+    expect(await screen.findByText('You’re on the latest version.')).toBeInTheDocument();
+    expect(screen.queryByText(/^Updated to/)).not.toBeInTheDocument();
   });
 
   it('never claims to be up to date when it could not check', async () => {

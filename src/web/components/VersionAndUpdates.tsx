@@ -100,9 +100,11 @@ export function VersionAndUpdates() {
   }, [data, active]);
 
   if (!data) return <p className="muted">{updates.isError ? 'Couldn’t check for updates right now.' : 'Checking for updates…'}</p>;
-  const { current, channel, update, checkedAt, helper, job } = data;
+  const { current, channel, update, checkedAt, helper } = data;
   const notes = httpUrl(update?.notesUrl);
   const newer = !!update?.newer;
+  // "Updated to" is out of date once a newer version turns up or someone checks again.
+  const job = data.job?.state === 'updated' && (newer || look.isSuccess) ? null : data.job;
   const needsTerminal = newer && !active && (helper === 'missing' || job?.state === 'not_picked_up' || job?.state === 'stalled');
   return (
     <>
