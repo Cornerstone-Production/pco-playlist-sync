@@ -499,7 +499,7 @@ const MESSAGES: Record<string, string> = {
   restore_failed: 'The restore couldn’t start. Check the logs and try again.',
   track_not_found: 'That Spotify track wasn’t found.',
   too_many_themes: 'You have 20 themes, the most allowed. Delete one to add another.',
-  invalid_theme_file: 'This file isn’t a theme this app can read. Choose a file exported from PCO Playlist Sync.',
+  invalid_theme_file: 'This file isn’t a theme this app can read. Choose a file exported from Worship Playlist Sync.',
   builtin_theme_readonly: 'Built-in themes can’t be changed. Create a theme instead.',
   unknown_theme: 'That theme no longer exists. Reload the page.',
   internal_error: 'Something went wrong on the server. Check the logs and try again.',

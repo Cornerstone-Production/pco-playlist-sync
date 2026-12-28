@@ -1,4 +1,4 @@
-# PCO Playlist Sync reports Worker
+# Worship Playlist Sync reports Worker
 
 A Cloudflare Worker plus a D1 database. It receives the anonymous daily usage reports the app sends
 (`POST /v1/report`), stores them, and serves a password-protected stats page at `/` (user `jacob`).

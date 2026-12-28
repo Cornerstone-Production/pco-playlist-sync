@@ -21,7 +21,7 @@ export function renderPage(s: Stats): string {
     return h < 48 ? `${h} h ago` : `${Math.floor(h / 24)} d ago`;
   };
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex"><title>PCO Playlist Sync stats</title>
+<meta name="robots" content="noindex"><title>Worship Playlist Sync stats</title>
 <style>
 body{font:15px/1.45 system-ui,sans-serif;max-width:960px;margin:2rem auto;padding:0 1rem;color:#1b1b1f}
 h1{font-size:1.4rem}h2{font-size:1.05rem;margin-top:2rem;border-bottom:1px solid #ddd;padding-bottom:.25rem}
@@ -30,7 +30,7 @@ h1{font-size:1.4rem}h2{font-size:1.05rem;margin-top:2rem;border-bottom:1px solid
 table{border-collapse:collapse;width:100%;margin:.5rem 0}th,td{text-align:left;padding:.25rem .6rem;border-bottom:1px solid #eee}
 th{font-weight:600;color:#555}
 </style></head><body>
-<h1>PCO Playlist Sync stats</h1>
+<h1>Worship Playlist Sync stats</h1>
 <div class="cards">
 <div class="card"><b>${esc(s.active7)}</b>Active installs (7 d)</div>
 <div class="card"><b>${esc(s.active30)}</b>Active installs (30 d)</div>

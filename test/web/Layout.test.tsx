@@ -77,7 +77,7 @@ describe('Footer', () => {
   it('shows the version and both links, opening in a new tab', async () => {
     signedIn();
     app();
-    const footer = (await screen.findByText('PCO Playlist Sync 1.2.3')).closest('footer')!;
+    const footer = (await screen.findByText('Worship Playlist Sync 1.2.3')).closest('footer')!;
     const report = within(footer).getByRole('link', {
       name: 'Report a problem or suggest an idea',
     });
@@ -119,7 +119,7 @@ describe('Top bar', () => {
   it('names the app for the Default theme', async () => {
     signedIn(builtinTheme('default')!);
     app();
-    await waitFor(() => expect(document.querySelector('.topbar .brand-name')).toHaveTextContent('PCO Playlist Sync'));
+    await waitFor(() => expect(document.querySelector('.topbar .brand-name')).toHaveTextContent('Worship Playlist Sync'));
   });
 
   it('names a custom theme', async () => {

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Installs PCO Playlist Sync with Docker on a Mac. Never uses sudo.
+# Installs Worship Playlist Sync with Docker on a Mac. Never uses sudo.
 # Usage: install-mac.sh [--dir <folder>] [--port <port>] [--version <tag>]
 #   --version  image tag to run: latest (default), beta, or a version such as 0.1.0. PPS_VERSION sets it too.
 set -euo pipefail
@@ -154,7 +154,7 @@ fi
 
 cat <<INFO
 
-PCO Playlist Sync is at ${URL}
+Worship Playlist Sync is at ${URL}
 Next: follow the setup steps in your web browser. You can close this window.
 
 For later:

@@ -1,8 +1,8 @@
-# PCO Playlist Sync
+# Worship Playlist Sync
 
 **Plan your service in Planning Center, and your team's Spotify playlist updates itself.**
 
-PCO Playlist Sync reads your Planning Center Services plans and keeps Spotify playlists matched to them, so your team always has this week's songs to listen to. It's free, and it runs on a computer at your church.
+Worship Playlist Sync reads your Planning Center Services plans and keeps Spotify playlists matched to them, so your team always has this week's songs to listen to. It's free, and it runs on a computer at your church.
 
 ![The Playlists page shows each playlist, when it last synced, and how many songs need a look.](docs/images/playlists.png)
 

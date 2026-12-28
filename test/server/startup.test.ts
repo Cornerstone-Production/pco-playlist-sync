@@ -216,7 +216,7 @@ describe('startServer: static UI', () => {
   function makeWebDir(dir: string): string {
     const web = join(dir, 'web');
     mkdirSync(join(web, 'assets'), { recursive: true });
-    writeFileSync(join(web, 'index.html'), '<!doctype html><title>PCO Playlist Sync</title><div id="root"></div>');
+    writeFileSync(join(web, 'index.html'), '<!doctype html><title>Worship Playlist Sync</title><div id="root"></div>');
     writeFileSync(join(web, 'assets', 'app-abc123.js'), 'console.log("app")');
     return web;
   }
@@ -228,7 +228,7 @@ describe('startServer: static UI', () => {
     const index = await fetch(`${s.url}/`);
     expect(index.status).toBe(200);
     expect(index.headers.get('content-type')).toMatch(/text\/html/);
-    expect(await index.text()).toContain('PCO Playlist Sync');
+    expect(await index.text()).toContain('Worship Playlist Sync');
 
     const deep = await fetch(`${s.url}/playlists/123`);
     expect(deep.status).toBe(200);

@@ -201,7 +201,7 @@ describe('MappingForm', () => {
       await chooseServiceType();
       await userEvent.click(await screen.findByRole('radio', { name: /Create a new playlist/ }));
       const box = screen.getByLabelText('Description');
-      expect(box).toHaveAttribute('placeholder', 'Updated automatically from Planning Center by PCO Playlist Sync.');
+      expect(box).toHaveAttribute('placeholder', 'Updated automatically from Planning Center by Worship Playlist Sync.');
       expect(screen.getByText('0 / 300')).toBeInTheDocument();
       await userEvent.click(screen.getByRole('button', { name: 'Save playlist' }));
       await waitFor(() => expect(calls.find((x) => x.method === 'POST')).toBeTruthy());

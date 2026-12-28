@@ -67,7 +67,7 @@ describe('security headers', () => {
     const { dir } = makeTempDir();
     const web = join(dir, 'web');
     mkdirSync(web);
-    writeFileSync(join(web, 'index.html'), '<!doctype html><title>PCO Playlist Sync</title>');
+    writeFileSync(join(web, 'index.html'), '<!doctype html><title>Worship Playlist Sync</title>');
     const app = await buildApp({ config: { ...baseConfig(), dataDir: dir }, version: pkg.version, webDir: web });
     try {
       for (const url of ['/', '/api/health', '/api/nope']) {
@@ -76,7 +76,7 @@ describe('security headers', () => {
         expect(res.headers['content-security-policy'], url).toBe("frame-ancestors 'none'");
         expect(res.headers['referrer-policy'], url).toBe('no-referrer');
       }
-      expect((await app.inject({ method: 'GET', url: '/' })).body).toContain('PCO Playlist Sync');
+      expect((await app.inject({ method: 'GET', url: '/' })).body).toContain('Worship Playlist Sync');
     } finally {
       await app.close();
     }

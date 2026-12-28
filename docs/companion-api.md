@@ -1,6 +1,6 @@
 # Companion / scripting API
 
-PCO Playlist Sync has a small HTTP API for Bitfocus Companion, Stream Deck and scripts. With it you can check
+Worship Playlist Sync has a small HTTP API for Bitfocus Companion, Stream Deck and scripts. With it you can check
 status and refresh playlists without signing in to the web UI.
 
 The API only reads from Planning Center. A refresh writes only to the Spotify playlists you have mapped, and it

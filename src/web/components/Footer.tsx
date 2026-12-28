@@ -32,7 +32,7 @@ export function Footer() {
   const { colorMode, setColorMode } = useTheme();
   return (
     <footer className="footer">
-      <span>PCO Playlist Sync{health.data ? ` ${health.data.version}` : ''}</span>
+      <span>Worship Playlist Sync{health.data ? ` ${health.data.version}` : ''}</span>
       <a href={reportUrl} target="_blank" rel="noopener noreferrer">
         Report a problem or suggest an idea
       </a>

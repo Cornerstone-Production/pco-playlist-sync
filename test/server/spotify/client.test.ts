@@ -54,7 +54,7 @@ describe('client', () => {
 
   it('createPlaylist sends the standard description', async () => {
     const { id } = await mk().createPlaylist('New', false);
-    expect(PLAYLIST_DESCRIPTION).toBe('Updated automatically from Planning Center by PCO Playlist Sync.');
+    expect(PLAYLIST_DESCRIPTION).toBe('Updated automatically from Planning Center by Worship Playlist Sync.');
     expect(mock.state.playlists.get(id)!.description).toBe(PLAYLIST_DESCRIPTION);
   });
 

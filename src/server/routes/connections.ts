@@ -133,7 +133,7 @@ export function registerConnectionRoutes(app: FastifyInstance, ctx: RouteCtx): v
         throw new ApiError(
           502,
           'pco_version_unsupported',
-          'Planning Center no longer supports the API version this release uses. Update PCO Playlist Sync; your credentials are fine.',
+          'Planning Center no longer supports the API version this release uses. Update Worship Playlist Sync; your credentials are fine.',
         );
       }
       if (e instanceof PcoHttpError) throw new ApiError(502, 'pco_unavailable', 'Could not reach Planning Center; try again shortly');

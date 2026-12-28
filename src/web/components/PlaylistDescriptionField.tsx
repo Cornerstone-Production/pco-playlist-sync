@@ -4,7 +4,7 @@ import { PLACEHOLDERS } from '../../shared/playlistName';
 import type { PlaylistType } from '../../shared/types';
 
 /** What a playlist's Spotify description is when none is set (the server writes the same line). */
-export const DEFAULT_DESCRIPTION = 'Updated automatically from Planning Center by PCO Playlist Sync.';
+export const DEFAULT_DESCRIPTION = 'Updated automatically from Planning Center by Worship Playlist Sync.';
 
 /** True when the description can be saved for this kind of playlist. Blank means the default line. */
 export const descriptionReady = (text: string, type: PlaylistType): boolean => descriptionProblem(text, type) === null;
