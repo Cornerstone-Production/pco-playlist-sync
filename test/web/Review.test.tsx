@@ -151,6 +151,58 @@ describe('Review', () => {
     expect(screen.getByText('Matched to Track c1 – Band')).toBeInTheDocument();
   });
 
+  /** Holds every save until release() is called, as when playlists are slow to re-sync. */
+  const holdSaves = () => {
+    const inner = globalThis.fetch;
+    let release!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    vi.stubGlobal('fetch', async (input: string, init?: RequestInit) => {
+      if (init?.method === 'POST') await gate;
+      return inner(input, init);
+    });
+    return release;
+  };
+
+  it('folds the song and moves to the next one before the save finishes', async () => {
+    serverFor(twoSongs());
+    const release = holdSaves();
+    renderWithProviders(<Review />, { route: '/review' });
+    await userEvent.click((await screen.findAllByRole('button', { name: 'Use this' }))[0]!);
+    const row = rowOf('Great Is Thy Faithfulness');
+    expect(within(row).getByText('Saving Track c1 – Band…')).toBeInTheDocument();
+    expect(within(row).queryByRole('button', { name: 'Use this' })).not.toBeInTheDocument();
+    expect(within(row).queryByRole('button', { name: 'Change' })).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2, name: 'Way Maker' })).toHaveFocus();
+    // Clicking away must not pull the page back when the save lands.
+    (document.activeElement as HTMLElement).blur();
+    vi.mocked(Element.prototype.scrollIntoView).mockClear();
+    release();
+    expect(await screen.findByText('Matched to Track c1 – Band')).toBeInTheDocument();
+    expect(await screen.findByRole('status')).toHaveTextContent(/1 playlist updated/);
+    expect(Element.prototype.scrollIntoView).not.toHaveBeenCalled();
+  });
+
+  it('opens a song again when its save fails later, without moving you, and comes back to it at the end', async () => {
+    const items = twoSongs();
+    serverFor(items, {
+      'POST /api/review/choose': (c: { body: unknown }) => {
+        const body = c.body as { songId: string; trackId: string };
+        if (body.songId === 's1') return reply(400, { code: 'explicit_track', error: 'x' });
+        items.splice(1, 1);
+        return { songId: body.songId, arrangementId: null, trackId: body.trackId, syncs: [] };
+      },
+    });
+    const release = holdSaves();
+    renderWithProviders(<Review />, { route: '/review' });
+    await userEvent.click((await screen.findAllByRole('button', { name: 'Use this' }))[0]!);
+    release();
+    expect(await screen.findByRole('alert')).toHaveTextContent('Explicit tracks can’t be used.');
+    expect(within(rowOf('Great Is Thy Faithfulness')).getByRole('alert')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2, name: 'Way Maker' })).toHaveFocus();
+    await userEvent.click(within(rowOf('Way Maker')).getAllByRole('button', { name: 'Use this' })[0]!);
+    await waitFor(() => expect(screen.getByRole('heading', { level: 2, name: 'Great Is Thy Faithfulness' })).toHaveFocus());
+  });
+
   it('a failed save does not collapse the song', async () => {
     mockApi({
       'GET /api/review': twoSongs(),

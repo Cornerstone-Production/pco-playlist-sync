@@ -29,6 +29,8 @@ interface CollapsedSong {
   track: SpotifyTrack;
   /** The review item as first shown, so "Change" brings back the full row without a fetch. */
   item: ReviewItem;
+  /** True until the server has saved the choice and re-synced the playlists that use it. */
+  saving?: boolean;
 }
 
 /** Router state a "Change match" link may carry: the song's PCO title and author for the heading. */
@@ -38,7 +40,7 @@ export interface FocusState {
 }
 
 /** Saves a choice; the server's review list drops the song and the playlists that use it re-sync on the server. */
-function useChoose(onDone: (msg: string, track: SpotifyTrack) => void) {
+function useChoose(onDone: (msg: string, track: SpotifyTrack, key: Key) => void) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ key, track }: { key: Key; track: SpotifyTrack }) => api.chooseTrack(key.songId, key.arrangementId, track.id),
@@ -53,7 +55,7 @@ function useChoose(onDone: (msg: string, track: SpotifyTrack) => void) {
       let msg = 'Match saved.';
       if (updated) msg += ` ${plural(updated, 'playlist')} updated.`;
       if (failed) msg += ` ${plural(failed, 'playlist')} couldn’t sync; check the dashboard.`;
-      onDone(msg, track);
+      onDone(msg, track, key);
     },
   });
 }
@@ -178,9 +180,7 @@ function SearchBox({ songKey, onUse, busy }: { songKey: Key; onUse: (t: SpotifyT
   );
 }
 
-function ReviewRow({ item, onSaved, onCancel }: { item: ReviewItem; onSaved: (msg: string, track: SpotifyTrack) => void; onCancel?: () => void }) {
-  const choose = useChoose(onSaved);
-  const use = (t: SpotifyTrack) => choose.mutate({ key: item, track: t });
+function ReviewRow({ item, onUse, busy = false, error, onCancel }: { item: ReviewItem; onUse: (t: SpotifyTrack) => void; busy?: boolean; error?: unknown; onCancel?: () => void }) {
   const currentLabel = item.reason === 'other_arrangement' ? `Your choice for ${item.otherArrangementName || 'another arrangement'}` : undefined;
   return (
     <article className="review-item" data-song-key={keyId(item)}>
@@ -191,16 +191,16 @@ function ReviewRow({ item, onSaved, onCancel }: { item: ReviewItem; onSaved: (ms
       </div>
       <div className="review-picks">
         {item.candidates.length > 0 ? (
-          <Candidates label={`Spotify candidates for ${item.song.title}`} tracks={item.candidates} currentId={item.current?.id} currentLabel={currentLabel} onUse={use} busy={choose.isPending} />
+          <Candidates label={`Spotify candidates for ${item.song.title}`} tracks={item.candidates} currentId={item.current?.id} currentLabel={currentLabel} onUse={onUse} busy={busy} />
         ) : (
           <p className="muted">No candidates. Search below.</p>
         )}
-        {choose.isError && (
+        {error != null && (
           <p className="error" role="alert">
-            {friendlyError(choose.error)}
+            {friendlyError(error)}
           </p>
         )}
-        <SearchBox songKey={item} onUse={use} busy={choose.isPending} />
+        <SearchBox songKey={item} onUse={onUse} busy={busy} />
         {onCancel && (
           <p>
             <button type="button" className="secondary" onClick={onCancel}>
@@ -211,6 +211,12 @@ function ReviewRow({ item, onSaved, onCancel }: { item: ReviewItem; onSaved: (ms
       </div>
     </article>
   );
+}
+
+/** The review row for one song on its own page: it waits for the save, since there is no next song to move to. */
+function FocusedReviewRow({ item, onSaved }: { item: ReviewItem; onSaved: (msg: string, track: SpotifyTrack) => void }) {
+  const choose = useChoose(onSaved);
+  return <ReviewRow item={item} onUse={(track) => choose.mutate({ key: item, track })} busy={choose.isPending} error={choose.error} />;
 }
 
 /** One song from ?songId=: its review item if it has one, else a fresh search (to change a confident match). */
@@ -236,7 +242,7 @@ function FocusedSong({
     queryFn: () => api.reviewSearch(songKey.songId, songKey.arrangementId),
     enabled: !item,
   });
-  if (item && !saved) return <ReviewRow item={item} onSaved={onSaved} />;
+  if (item && !saved) return <FocusedReviewRow item={item} onSaved={onSaved} />;
   const use = (t: SpotifyTrack) => choose.mutate({ key: songKey, track: t });
   const noQuery = suggestions.error instanceof ApiError && suggestions.error.code === 'query_required';
   return (
@@ -278,9 +284,11 @@ function CollapsedRow({ entry, onChange }: { entry: CollapsedSong; onChange: () 
         {entry.title}
       </h2>
       <p className="review-matched">
-        Matched to {entry.track.name} – {entry.track.artists[0] ?? 'Unknown artist'}
+        {entry.saving ? 'Saving' : 'Matched to'} {entry.track.name} – {entry.track.artists[0] ?? 'Unknown artist'}
+        {entry.saving && '…'}
       </p>
-      <button type="button" className="secondary" data-change onClick={onChange}>
+      {/* Hidden, not removed, while saving: the row keeps its height, so the songs below don't move. */}
+      <button type="button" className="secondary" data-change onClick={onChange} style={entry.saving ? { visibility: 'hidden' } : undefined}>
         Change
       </button>
     </article>
@@ -305,32 +313,34 @@ function ReviewList({ items, onSaved, statusRef }: { items: ReviewItem[]; onSave
   const [expanded, setExpanded] = useState<string[]>([]);
   const [focusReq, setFocusReq] = useState<FocusReq | null>(null);
   const [order, setOrder] = useState<Key[]>(() => items.map((i) => ({ songId: i.songId, arrangementId: i.arrangementId })));
+  const [errors, setErrors] = useState<Record<string, unknown>>({});
   const root = useRef<HTMLDivElement>(null);
   const runs = useRef(0);
+  const focused = useRef<HTMLElement | null>(null);
   const fresh = items.filter((i) => !order.some((k) => sameKey(k, i)));
   if (fresh.length > 0) setOrder([...order, ...fresh.map((i) => ({ songId: i.songId, arrangementId: i.arrangementId }))]);
 
   const article = (id: string) => [...(root.current?.querySelectorAll<HTMLElement>('[data-song-key]') ?? [])].find((a) => a.dataset.songKey === id);
 
-  // Focus the next song still waiting for a choice (falling back to the status message). Runs for the request and once
-  // more when the server list refreshes, in case the chosen target vanished and focus fell to the page.
+  // Focus the next song still waiting for a choice, going back to the top of the list after the last one (then the
+  // status message). Runs for the request and once more if a refreshed server list removes the song it moved to.
   useEffect(() => {
     if (!focusReq) return;
     const lost = !document.activeElement || document.activeElement === document.body;
-    if (runs.current >= 2 || (runs.current === 1 && !lost)) return;
+    if (runs.current >= 2 || (runs.current === 1 && (!lost || focused.current?.isConnected))) return;
     runs.current += 1;
     if (focusReq.kind === 'next') {
       const at = order.findIndex((k) => keyId(k) === focusReq.from);
-      const target = order
-        .slice(at + 1)
+      const target = [...order.slice(at + 1), ...order.slice(0, at)]
         .map((k) => article(keyId(k)))
         .find((a) => a && !a.classList.contains('is-collapsed'));
       const heading = target?.querySelector<HTMLElement>('h2');
-      if (heading) moveFocusTo(heading);
-      else moveFocusTo(statusRef.current ?? article(focusReq.from)?.querySelector<HTMLElement>('h2'));
+      focused.current = heading ?? statusRef.current ?? article(focusReq.from)?.querySelector<HTMLElement>('h2') ?? null;
+      moveFocusTo(focused.current);
     } else {
       const el = article(focusReq.key);
-      moveFocusTo(focusReq.kind === 'heading' ? el?.querySelector<HTMLElement>('h2') : el?.querySelector<HTMLElement>('[data-change]'), false);
+      focused.current = el?.querySelector<HTMLElement>(focusReq.kind === 'heading' ? 'h2' : '[data-change]') ?? null;
+      moveFocusTo(focused.current, false);
     }
   }, [focusReq, items, order, statusRef]);
 
@@ -339,12 +349,30 @@ function ReviewList({ items, onSaved, statusRef }: { items: ReviewItem[]; onSave
     setFocusReq((p) => ({ ...r, id: (p?.id ?? 0) + 1 }) as FocusReq);
   };
 
-  const matched = (item: ReviewItem, msg: string, track: SpotifyTrack) => {
-    const entry: CollapsedSong = { key: { songId: item.songId, arrangementId: item.arrangementId }, title: item.song.title, track, item };
-    setCollapsed((c) => [...c.filter((x) => !sameKey(x.key, entry.key)), entry]);
-    setExpanded((e) => e.filter((id) => id !== keyId(entry.key)));
+  const choose = useChoose((msg, _track, key) => {
+    setCollapsed((c) => c.map((x) => (sameKey(x.key, key) ? { ...x, saving: false } : x)));
     onSaved(msg);
-    request({ kind: 'next', from: keyId(entry.key) });
+  });
+
+  // Fold the song and move on at once; the save (which waits for playlists to re-sync) carries on behind it. If it
+  // fails, the song opens again with the error, and is next in line once the songs after it are done.
+  const use = (item: ReviewItem, track: SpotifyTrack) => {
+    const key: Key = { songId: item.songId, arrangementId: item.arrangementId };
+    const id = keyId(key);
+    const previous = collapsed.find((c) => sameKey(c.key, key));
+    setErrors(({ [id]: _cleared, ...rest }) => rest);
+    setCollapsed((c) => [...c.filter((x) => !sameKey(x.key, key)), { key, title: item.song.title, track, item, saving: true }]);
+    setExpanded((e) => e.filter((x) => x !== id));
+    onSaved('Saving…');
+    request({ kind: 'next', from: id });
+    choose.mutateAsync({ key, track }).catch((error: unknown) => {
+      setErrors((e) => ({ ...e, [id]: error }));
+      setCollapsed((c) => [...c.filter((x) => !sameKey(x.key, key)), ...(previous ? [previous] : [])]);
+      if (previous) setExpanded((e) => [...e, id]);
+      onSaved('');
+      const othersOpen = root.current?.querySelector('[data-song-key]:not(.is-collapsed)');
+      if (!othersOpen) request({ kind: 'heading', key: id });
+    });
   };
 
   return (
@@ -356,13 +384,14 @@ function ReviewList({ items, onSaved, statusRef }: { items: ReviewItem[]; onSave
         const live = items.find((i) => keyId(i) === id);
         const found = collapsed.find((c) => sameKey(c.key, key));
         // A song the server lists again with a different reason or candidates needs a new look: don't keep it collapsed.
-        const done = found && !(live && reviewChanged(found.item, live)) ? found : undefined;
+        const done = found && (found.saving || !(live && reviewChanged(found.item, live))) ? found : undefined;
         if (done && expanded.includes(id)) {
           return (
             <ReviewRow
               key={`${id}:open`}
               item={done.item}
-              onSaved={(msg, track) => matched(done.item, msg, track)}
+              onUse={(track) => use(done.item, track)}
+              error={errors[id]}
               onCancel={() => {
                 setExpanded((e) => e.filter((x) => x !== id));
                 request({ kind: 'change', key: id });
@@ -383,7 +412,7 @@ function ReviewList({ items, onSaved, statusRef }: { items: ReviewItem[]; onSave
           );
         }
         const item = live;
-        return item ? <ReviewRow key={id} item={item} onSaved={(msg, track) => matched(item, msg, track)} /> : null;
+        return item ? <ReviewRow key={id} item={item} onUse={(track) => use(item, track)} error={errors[id]} /> : null;
       })}
     </div>
   );
