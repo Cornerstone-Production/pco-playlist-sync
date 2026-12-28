@@ -97,7 +97,7 @@ export function Banners({ mappings }: { mappings: Mapping[] }) {
         <div className="banner banner-error" role="alert">
           <p>
             Planning Center has retired the version of its API this release uses, so playlists aren’t being updated. Update
-            the app{canUpdate ? ' to fix this' : <>: in its folder, run <code>docker compose pull && docker compose up -d</code></>}. You don’t need a new Planning Center token, and nothing needs to be set up again.
+            the app{canUpdate ? ' to fix this' : <>: in its folder, run <code>docker compose pull; docker compose up -d</code></>}. You don’t need a new Planning Center token, and nothing needs to be set up again.
           </p>
           {canUpdate && <UpdateLink ready />}
         </div>

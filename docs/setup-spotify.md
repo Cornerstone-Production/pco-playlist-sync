@@ -62,4 +62,4 @@ The app refuses to sign in with a different Spotify account while it has playlis
 - If a sign-in fails with "invalid redirect URI", the address in the Spotify app and the address shown in the wizard are not exactly the same. Check `http` or `https` and the path `/callback`. On plain HTTP the address is always `http://127.0.0.1:8888/callback`, even if you run the app on another port. With an `https://` `PUBLIC_URL`, it is `<PUBLIC_URL>/callback`.
 - The app never adds tracks that Spotify marks as explicit.
 
-Next: go back to the setup page and add your first playlist. If you're following the Mac guide, carry on with [Step 3](install-mac.md#step-3-follow-the-setup-page).
+Next: go back to the setup page and add your first playlist. If you're following the Mac guide, carry on with [Step 3](install-mac.md#step-3-follow-the-setup-page). In the Windows guide, it's [Step 4](install-windows.md#step-4-follow-the-setup-page).

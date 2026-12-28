@@ -1,0 +1,25 @@
+# Worship Playlist Sync on Windows. See docs/install-windows.md. Save it as compose.yaml.
+# The same as compose.yaml, except that the data lives in a Docker volume: Docker recommends
+# that for databases, rather than a Windows folder.
+services:
+  pco-playlist-sync:
+    image: ghcr.io/${PPS_OWNER:-jmheist}/pco-playlist-sync:${PPS_VERSION:-latest}
+    container_name: pco-playlist-sync
+    ports:
+      - "${PPS_PORT:-8888}:8888"
+    volumes:
+      - data:/data
+    environment:
+      PUBLIC_URL: ${PUBLIC_URL:-}
+      PUBLIC_HOSTNAME: ${PUBLIC_HOSTNAME:-}
+      TLS_MODE: ${TLS_MODE:-off}
+      TRUST_PROXY: ${TRUST_PROXY:-}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      REPORTING: ${REPORTING:-}
+    restart: unless-stopped
+    # Room for a running sync to finish (the app waits up to 90 s) before Docker kills it.
+    stop_grace_period: 2m
+
+volumes:
+  data:
+    name: pco-playlist-sync-data

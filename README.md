@@ -33,23 +33,22 @@ One thing to know: the app is in charge of the playlists it makes. If you add or
 ## What you need
 
 - [ ] **A computer that stays on.** Playlists only update while it's on and awake, so a laptop that gets closed isn't a good choice. You can use:
-  - **A Mac**, such as an office Mac or a Mac mini. This is the easiest, with a guide for every click.
+  - **A Mac**, such as an office Mac or a Mac mini. This is the easiest, and it can update itself.
+  - **A Windows PC**, such as an office desktop. The guide is new, so you may hit a rough edge.
   - **A server**, such as Proxmox (in a container or a virtual machine), another Linux machine or a Raspberry Pi. This suits someone who already looks after one.
-
-  A Windows PC may work too, but we haven't tested it and there's no guide yet.
 - [ ] **A Planning Center login** that can see your service plans.
 - [ ] **A Spotify Premium account** to own the playlists. Your team can listen with any Spotify account.
 - [ ] **About 45 minutes** the first time.
 
-You don't need to know how to code. On a Mac, the only technical part is pasting one line into an app that's already there.
+You don't need to know how to code. On a Mac or a Windows PC, the only technical part is pasting a few lines into an app that's already there.
 
 ## Install it
 
 **On a Mac:** follow the **[step-by-step Mac guide](docs/install-mac.md)**. It walks you through every click.
 
-**On a server (Proxmox, Linux or Raspberry Pi):** follow the [server guide](docs/install-proxmox.md). This one is for people who already run a server.
+**On a Windows PC:** follow the **[step-by-step Windows guide](docs/install-windows.md)**. It's new, so please [tell us how it goes](https://github.com/jmheist/pco-playlist-sync/issues).
 
-**On Windows:** there's no guide yet. If you know Docker and want to try it, start from [`compose.yaml`](compose.yaml) and [tell us how it goes](https://github.com/jmheist/pco-playlist-sync/issues).
+**On a server (Proxmox, Linux or Raspberry Pi):** follow the [server guide](docs/install-proxmox.md). This one is for people who already run a server.
 
 <details>
 <summary>On a Mac, with Docker already running, and know your way around Terminal?</summary>
@@ -64,7 +63,7 @@ This installs the beta, the only version available until the first stable releas
 
 ## Help
 
-- **Something isn't working?** Start with [If something goes wrong](docs/install-mac.md#if-something-goes-wrong).
+- **Something isn't working?** Start with "If something goes wrong" [for a Mac](docs/install-mac.md#if-something-goes-wrong) or [for Windows](docs/install-windows.md#if-something-goes-wrong).
 - **Still stuck, or have an idea?** [Tell us on GitHub](https://github.com/jmheist/pco-playlist-sync/issues). You'll need a free GitHub account.
 
 | I want to… | Guide |
@@ -73,7 +72,7 @@ This installs the beta, the only version available until the first stable releas
 | Connect Spotify | [Set up Spotify](docs/setup-spotify.md) |
 | Understand playlists, skipping and song matching | [How it works](docs/how-it-works.md) |
 | Change the colors or add our logo | [Themes](docs/themes.md) |
-| Update the app on a Mac | [Update the app](docs/install-mac.md#update-the-app) |
+| Update the app | [On a Mac](docs/install-mac.md#update-the-app) or [on Windows](docs/install-windows.md#update-the-app) |
 | Update a server, go back a version or move to another computer | [Upgrade, roll back and recover](docs/upgrade-rollback.md) |
 | See what the daily count includes | [Usage reporting](docs/usage-reporting.md) |
 | Refresh playlists from a Stream Deck | [Companion and scripting API](docs/companion-api.md) |

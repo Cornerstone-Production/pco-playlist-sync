@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 // @ts-expect-error plain ESM script without types
-import { diff, heredoc } from '../../scripts/ci/compose-drift.mjs';
+import { diff, heredoc, windowsAsReference } from '../../scripts/ci/compose-drift.mjs';
 
 const compose = readFileSync('compose.yaml', 'utf8');
 const mac = heredoc(readFileSync('scripts/install-mac.sh', 'utf8')) as string;
@@ -9,6 +9,13 @@ const mac = heredoc(readFileSync('scripts/install-mac.sh', 'utf8')) as string;
 describe('compose-drift', () => {
   it('finds no drift in the current mac installer', () => {
     expect(diff(compose, mac)).toEqual([]);
+  });
+
+  it('finds no drift in the Windows file beyond its named volume', () => {
+    const windows = readFileSync('compose.windows.yaml', 'utf8');
+    expect(windows).toContain('name: pco-playlist-sync-data');
+    expect(diff(compose, windowsAsReference(windows))).toEqual([]);
+    expect(diff(compose, windowsAsReference(windows.replace('TLS_MODE', 'TLS'))).length).toBeGreaterThan(0);
   });
 
   it('ignores comments and blank lines', () => {
