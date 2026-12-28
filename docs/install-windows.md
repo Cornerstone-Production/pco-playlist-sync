@@ -129,6 +129,7 @@ Your playlists, songs and settings are kept. The **Update now** button and overn
 | Docker says **virtualization** is off or not supported | It's a setting outside Windows, in the PC's startup menu (BIOS). Ask an IT person, or search for your PC's model and "enable virtualization". |
 | Docker says **WSL** is missing or too old | Do Step 1 again, restart, and open Docker Desktop. |
 | **docker is not recognized** | Close PowerShell and open it again. If that doesn't help, restart the PC. |
+| Red text that starts with **irm**, or **no configuration file provided** | The download didn't work. Check that the PC is online, wait a minute, and do Step 3 again. |
 | **Cannot connect**, or **error during connect** | Open **Docker Desktop**, wait for **Engine running**, then do Step 3 again. |
 | **Port is already allocated**, or **ports are not available** | Another program is using the app's port. Restart the PC, open Docker Desktop, and do Step 3 again. If it still fails, [use another port](advanced-settings.md). |
 | The page worked before but won't open now | Open **Docker Desktop**, wait two minutes, and reload the page. Make sure you're on the PC the app is installed on. |

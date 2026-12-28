@@ -56,10 +56,16 @@ jobs:
           $line = $m.Groups[1].Value.Replace($published, "$env:HEAD/")
           $script:calls = @()
           function docker { $script:calls += ($args -join ' ') }
+          # GitHub's download server is sometimes busy: try again, as the guide says to.
+          function Install {
+            foreach ($try in 1..5) {
+              try { Invoke-Expression $line; return } catch { if ($try -eq 5) { throw }; Write-Host "Trying again: $_"; Start-Sleep 5 }
+            }
+          }
           # Twice: doing the step again must keep settings someone added.
-          Invoke-Expression $line
+          Install
           Add-Content .env 'PPS_PORT=9999'
-          Invoke-Expression $line
+          Install
           if ((Get-Location).Path -ne (Join-Path $HOME 'pco-playlist-sync')) { throw "Ended up in $(Get-Location)" }
           if (($script:calls -join '|') -ne 'compose pull|compose up -d|compose pull|compose up -d') { throw "Ran: $($script:calls -join '|')" }
           if (Compare-Object (Get-Content compose.yaml) (Get-Content "$repo/compose.windows.yaml")) { throw 'The downloaded file is different' }
