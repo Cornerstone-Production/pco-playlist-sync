@@ -20,6 +20,10 @@ A setlist or Plans playlist's name can include `{plan-title}` and `{plan-date}` 
 
 Each playlist can also have its own Spotify **Description** (up to 300 characters, optional) on the Add and Edit forms. It accepts the same `{plan-title}` and `{plan-date}` placeholders (not for songbooks). Left empty, the playlist gets the default line "Updated automatically from Planning Center by Worship Playlist Sync.". The app writes your description when it creates the playlist and again whenever the filled-in text changes; it doesn't overwrite an edit you make on Spotify until then. Clearing the box only affects new playlists; the text already on Spotify stays.
 
+## Sharing a playlist
+
+**Share** on a playlist's card shows its Spotify link and a QR code you can save and print. Both stay the same when the songs change. New playlists are private unless you choose otherwise, and Spotify may not let other people open a private playlist from its link. **Make it public** in the Share panel fixes that.
+
 ## Skipping plans
 
 Setlists and songbooks can skip plans. To skip one plan, open the playlist's **Edit** form and choose **Skip** next to the plan (**Un-skip** brings it back). To skip every plan whose title contains certain words, use the same **Edit** form ("Skip plans whose title contains") or in **Settings** (the **Sync** tab) for every playlist ("Skip plans in every playlist whose title contains"). A pinned plan always plays. A skipped plan is treated as if it weren't in Planning Center.
@@ -43,7 +47,7 @@ To keep Spotify's request limits calm, a sync reuses the tracks it already knows
 | Planning Center | To read your plans and songs | Read requests only |
 | Spotify | To find songs and update your playlists | Song searches and playlist changes |
 | YouTube | To read the title of a video linked to a song in Planning Center, which helps find the right version | Only the video's link |
-| GitHub | To check once a day for a newer version. The app tells you about it, and updates itself only if you ask it to | Nothing about you or your church |
+| GitHub | To check once a day for a newer version. The app tells you about it, and downloads it only if you ask it to update | Nothing about you or your church |
 | The developer's reporting service | To see how much the app is used and what goes wrong | A small daily set of anonymous counts: no names, songs or plans. You can [see it and turn it off](usage-reporting.md) |
 
 It connects to nothing else.
