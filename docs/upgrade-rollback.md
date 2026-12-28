@@ -1,6 +1,6 @@
 # Upgrade, roll back and recover
 
-Commands below assume you are in the folder that holds `compose.yaml` and `.env` (`~/pco-playlist-sync` on a Mac, `/opt/pco-playlist-sync` inside a Proxmox container).
+Commands below assume you are in the folder that holds `compose.yaml` and `.env` (`~/pco-playlist-sync` on a Mac or Windows, `/opt/pco-playlist-sync` inside a Proxmox container). In Windows PowerShell, run commands joined with `&&` one at a time.
 
 ## Which version am I running?
 
@@ -115,7 +115,7 @@ It prints a temporary password for the owner and signs that account out everywhe
 Use this to move the app, with its playlists, song choices, settings and users, to a new computer or server.
 
 1. On the old install, sign in as the owner, open **Settings**, then **Backups and version**, and choose **Download backup**. Keep the file. It doesn't include the Planning Center or Spotify keys.
-2. Install the app on the new machine (see [the Mac install guide](install-mac.md) or [the Proxmox install guide](install-proxmox.md)) and open it. Don't create an owner account.
+2. Install the app on the new machine (see the install guide for [a Mac](install-mac.md), [Windows](install-windows.md) or [Proxmox](install-proxmox.md)) and open it. Don't create an owner account.
 3. On the first setup screen, choose **Moving from another install? Restore a backup** and pick the file. The app restarts.
 4. Sign in with your old email and password.
 5. Open **Settings**, then **Connections**. The backup has none of your keys, so enter them again. Planning Center: enter the client ID and secret. Spotify: choose **Change app keys**, enter your Spotify app's client ID and secret, then sign in to Spotify.

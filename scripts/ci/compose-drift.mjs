@@ -1,7 +1,8 @@
 /* global process, console */
 // Usage: node scripts/ci/compose-drift.mjs
-// Fails when the compose file embedded in an installer script differs from compose.yaml beyond the known,
-// intentional differences (comments and blank lines; the proxmox installer pins host port 8888).
+// Fails when the compose file embedded in an installer script, or compose.windows.yaml, differs from compose.yaml
+// beyond the known, intentional differences (comments and blank lines; the proxmox installer pins host port 8888;
+// Windows keeps its data in a named volume).
 import { readFileSync } from 'node:fs';
 
 const normalise = (text) =>
@@ -24,21 +25,25 @@ export function diff(reference, candidate) {
   const b = normalise(candidate);
   const out = [];
   for (let i = 0; i < Math.max(a.length, b.length); i++) {
-    if (a[i] !== b[i]) out.push(`line ${i + 1}: compose.yaml has ${JSON.stringify(a[i])}, installer has ${JSON.stringify(b[i])}`);
+    if (a[i] !== b[i]) out.push(`line ${i + 1}: compose.yaml has ${JSON.stringify(a[i])}, the other has ${JSON.stringify(b[i])}`);
   }
   return out;
 }
 
+/** compose.windows.yaml with its named volume swapped back for the data folder. */
+export const windowsAsReference = (s) =>
+  s.replace('- data:/data', '- ./data:/data').replace(/\nvolumes:\n {2}data:\n {4}name: pco-playlist-sync-data\n$/, '\n');
+
 if (import.meta.url === `file://${process.argv[1]}`) {
   const reference = readFileSync('compose.yaml', 'utf8');
   let failed = false;
-  for (const [script, portFix] of [
-    ['scripts/install-mac.sh', (s) => s],
+  for (const [script, read] of [
+    ['compose.windows.yaml', windowsAsReference],
+    ['scripts/install-mac.sh', heredoc],
     // The proxmox installer has no port variable: it always publishes 8888.
-    ['scripts/install-proxmox.sh', (s) => s.replace('"8888:8888"', '"${PPS_PORT:-8888}:8888"')],
+    ['scripts/install-proxmox.sh', (s) => heredoc(s).replace('"8888:8888"', '"${PPS_PORT:-8888}:8888"')],
   ]) {
-    const embedded = portFix(heredoc(readFileSync(script, 'utf8')));
-    const problems = diff(reference, embedded);
+    const problems = diff(reference, read(readFileSync(script, 'utf8')));
     if (problems.length) {
       failed = true;
       console.error(`${script} has drifted from compose.yaml:\n  ${problems.join('\n  ')}`);

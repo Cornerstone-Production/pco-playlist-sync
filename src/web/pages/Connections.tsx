@@ -60,7 +60,7 @@ export function Connections() {
         {pco.versionUnsupported && (
           <p className="warn" role="alert">
             Planning Center has retired the version of its API this release uses, so playlists aren’t being updated. Update the app: in
-            its folder, run <code>docker compose pull && docker compose up -d</code>. You don’t need a new Planning Center token, and
+            its folder, run <code>docker compose pull; docker compose up -d</code>. You don’t need a new Planning Center token, and
             nothing needs to be set up again.
           </p>
         )}

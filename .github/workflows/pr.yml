@@ -35,6 +35,47 @@ jobs:
       - name: Installer compose files match compose.yaml
         run: node scripts/ci/compose-drift.mjs
 
+  windows-guide:
+    # Runs the install line from docs/install-windows.md, exactly as written, in the PowerShell that Windows comes
+    # with. GitHub's Windows machines can't run Linux containers, so `docker` is only recorded, not run.
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: The guide's install line works in Windows PowerShell
+        shell: powershell
+        env:
+          HEAD: ${{ github.event.pull_request.head.repo.full_name }}/${{ github.event.pull_request.head.sha }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $repo = (Get-Location).Path
+          $guide = Get-Content -Raw docs/install-windows.md
+          $m = [regex]::Match($guide, '(?s)<!-- install-line.*?```powershell\s+(.*?)\s+```')
+          if (!$m.Success) { throw 'No install line in the guide' }
+          $published = 'jmheist/pco-playlist-sync/dev/'
+          if (!$m.Groups[1].Value.Contains($published)) { throw 'The install line no longer downloads from dev: update this check' }
+          $line = $m.Groups[1].Value.Replace($published, "$env:HEAD/")
+          $script:calls = @()
+          function docker { $script:calls += ($args -join ' ') }
+          # GitHub's download server is sometimes busy: try again, as the guide says to.
+          function Install {
+            foreach ($try in 1..5) {
+              try { Invoke-Expression $line; return } catch { if ($try -eq 5) { throw }; Write-Host "Trying again: $_"; Start-Sleep 5 }
+            }
+          }
+          # Twice: doing the step again must keep settings someone added.
+          Install
+          Add-Content .env 'PPS_PORT=9999'
+          Install
+          if ((Get-Location).Path -ne (Join-Path $HOME 'pco-playlist-sync')) { throw "Ended up in $(Get-Location)" }
+          if (($script:calls -join '|') -ne 'compose pull|compose up -d|compose pull|compose up -d') { throw "Ran: $($script:calls -join '|')" }
+          if (Compare-Object (Get-Content compose.yaml) (Get-Content "$repo/compose.windows.yaml")) { throw 'The downloaded file is different' }
+          $config = docker.exe compose config | Out-String
+          if ($LASTEXITCODE -ne 0) { throw 'docker compose cannot read the files' }
+          Write-Host $config
+          foreach ($want in 'pco-playlist-sync:beta', 'published: "9999"', 'name: pco-playlist-sync-data') {
+            if (!$config.Contains($want)) { throw "Missing from the setup: $want" }
+          }
+
   nightly-gate:
     # Kept because main's branch protection requires a check with this name. The live contract tests no longer
     # run on a schedule, so this no longer looks at the last nightly run; run them by hand before a stable release.

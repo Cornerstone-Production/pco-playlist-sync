@@ -9,7 +9,8 @@ import { ConfirmAction } from './ConfirmAction';
 import { CopyText } from './CopyText';
 
 const GUIDE_URL = 'https://github.com/jmheist/pco-playlist-sync/blob/dev/docs/install-mac.md#update-the-app';
-const TERMINAL_LINE = 'cd ~/pco-playlist-sync && docker compose pull && docker compose up -d';
+/** Joined with ; because Windows PowerShell 5 doesn't know &&. */
+const TERMINAL_LINE = 'cd ~/pco-playlist-sync; docker compose pull; docker compose up -d';
 const POLL_MS = 3000;
 
 /** What is happening, or how the last update ended. */
@@ -59,7 +60,7 @@ function JobMessage({ job, current }: { job: UpdateJob; current: string }) {
 function TerminalUpdate() {
   return (
     <div>
-      <p>To update, open Terminal on the computer that runs the app, paste this line and press Return:</p>
+      <p>To update, open Terminal (PowerShell on Windows) on the computer that runs the app, paste this line and press Return:</p>
       <CopyText text={TERMINAL_LINE} />
       <p className="muted small">If the app is installed in another folder, use that one after cd. On Proxmox it’s /opt/pco-playlist-sync, inside the container.</p>
     </div>

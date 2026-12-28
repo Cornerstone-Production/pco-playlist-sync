@@ -140,4 +140,4 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.release-please.outputs.tag_name }}
-        run: gh release upload "$TAG" compose.yaml scripts/install-mac.sh scripts/install-proxmox.sh --clobber
+        run: gh release upload "$TAG" compose.yaml compose.windows.yaml scripts/install-mac.sh scripts/install-proxmox.sh --clobber

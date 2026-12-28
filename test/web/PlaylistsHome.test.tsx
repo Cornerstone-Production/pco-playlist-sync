@@ -173,7 +173,7 @@ describe('Playlists page: status, refresh and banners', () => {
     renderWithProviders(<Playlists />);
     const banner = await screen.findByRole('alert');
     expect(banner).toHaveTextContent(/retired the version of its API/);
-    expect(banner).toHaveTextContent('docker compose pull && docker compose up -d');
+    expect(banner).toHaveTextContent('docker compose pull; docker compose up -d');
     expect(banner).toHaveTextContent(/don’t need a new Planning Center token/);
     expect(within(banner).queryByRole('link', { name: /Reconnect/ })).not.toBeInTheDocument();
   });
