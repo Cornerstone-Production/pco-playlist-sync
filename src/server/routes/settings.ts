@@ -45,7 +45,7 @@ const restoreBody = z.object({ confirm: z.boolean().optional() }).strict();
 export function registerSettingsRoutes(app: FastifyInstance, ctx: RouteCtx): void {
   const s = ctx.services;
   const { db, settings } = s;
-  const { requireUser } = ctx.guards;
+  const { requireUser, requireOwner } = ctx.guards;
 
   const current = () =>
     Object.fromEntries([...EDITABLE, 'setupComplete' as const].map((k) => [k, settings.get(k)])) as Pick<
@@ -105,6 +105,16 @@ export function registerSettingsRoutes(app: FastifyInstance, ctx: RouteCtx): voi
   });
 
   registerBackupRoutes(app, ctx);
+
+  /** Owner only. Not offered in recovery mode, where a backup may be the only way back. */
+  app.delete('/api/backups/:file', { preHandler: requireOwner }, async (req, reply) => {
+    const { file } = fileParams.parse(req.params);
+    const backup = listBackups(join(ctx.config.dataDir, 'backups')).find((b) => b.file === file);
+    if (!backup) throw new ApiError(404, 'not_found', 'Backup not found');
+    rmSync(backup.path, { force: true });
+    audit(db, { actor: req.actor!, action: 'backup.deleted', targetType: 'backup', targetId: backup.file });
+    return reply.code(204).send();
+  });
 
   // ---- Update check ----
 

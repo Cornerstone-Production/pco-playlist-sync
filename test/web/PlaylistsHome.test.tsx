@@ -178,6 +178,24 @@ describe('Playlists page: status, refresh and banners', () => {
     expect(within(banner).queryByRole('link', { name: /Reconnect/ })).not.toBeInTheDocument();
   });
 
+  it('offers the button instead of the Terminal line there when the app can update itself', async () => {
+    const c = conns();
+    base({ 'GET /api/connections': { ...c, pco: { ...c.pco, versionUnsupported: true } }, 'GET /api/updates': { ...noUpdate, helper: 'ready', job: null, checkedAt: null } });
+    renderWithProviders(<Playlists />);
+    expect(await screen.findByRole('link', { name: 'Update' })).toHaveAttribute('href', '/settings?tab=backups#updates');
+    expect(screen.getByText(/has retired the version of its API/)).not.toHaveTextContent('docker');
+  });
+
+  it.each([
+    ['ready', 'Update'],
+    ['missing', 'How to update'],
+    ['pinned', 'How to update'],
+  ])('the update banner links to the update section (helper %s)', async (helper, name) => {
+    base({ 'GET /api/updates': { ...noUpdate, helper, job: null, checkedAt: null, update: { latest: '1.3.0', newer: true, notesUrl: 'https://github.com/x/y/releases/tag/v1.3.0' } } });
+    renderWithProviders(<Playlists />);
+    expect(await screen.findByRole('link', { name })).toHaveAttribute('href', '/settings?tab=backups#updates');
+  });
+
   it('shows an update banner only when an update exists', async () => {
     base();
     const { unmount } = renderWithProviders(<Playlists />);

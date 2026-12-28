@@ -98,6 +98,7 @@ function UserActions({ user, onMessage }: { user: UserRow; onMessage: (m: { text
       />
       <ConfirmAction
         label="Remove"
+        icon="trash"
         ariaLabel={`Remove ${user.email}`}
         question="Remove this admin?"
         confirmLabel="Yes, remove"

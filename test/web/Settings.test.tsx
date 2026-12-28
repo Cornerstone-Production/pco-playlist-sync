@@ -225,8 +225,9 @@ describe('Settings', () => {
   it('hides restore from admins', async () => {
     base({}, admin);
     renderWithProviders(<Settings />, { route: '/settings?tab=backups' });
-    expect(await screen.findByText('app-2026-12-08.db')).toBeInTheDocument();
+    expect(await screen.findByTitle('app-2026-12-08.db')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Restore/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Delete app-/ })).not.toBeInTheDocument();
   });
 
   it('restores a backup after explicit confirmation, waits for the restart, then reloads', async () => {
@@ -248,6 +249,23 @@ describe('Settings', () => {
     expect(healthCalls).toBeGreaterThanOrEqual(3);
   });
 
+  it('deletes a backup only after asking', async () => {
+    let left = backups;
+    const file = backups[0]!.file;
+    const calls = base({
+      'GET /api/backups': () => left,
+      [`DELETE /api/backups/${file}`]: () => {
+        left = left.filter((b) => b.file !== file);
+        return reply(204, null);
+      },
+    });
+    renderWithProviders(<Settings />, { route: '/settings?tab=backups' });
+    await userEvent.click(await screen.findByRole('button', { name: `Delete ${file}` }));
+    expect(calls.some((c) => c.method === 'DELETE')).toBe(false);
+    await userEvent.click(screen.getByRole('button', { name: 'Yes, delete' }));
+    await waitFor(() => expect(screen.queryByRole('button', { name: `Delete ${file}` })).not.toBeInTheDocument());
+  });
+
   it('offers the backup download to the owner only, with a note about the keys', async () => {
     base();
     renderWithProviders(<Settings />, { route: '/settings?tab=backups' });
@@ -259,7 +277,7 @@ describe('Settings', () => {
   it('hides download and restore-from-file from admins', async () => {
     base({}, admin);
     renderWithProviders(<Settings />, { route: '/settings?tab=backups' });
-    expect(await screen.findByText('app-2026-12-08.db')).toBeInTheDocument();
+    expect(await screen.findByTitle('app-2026-12-08.db')).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Download backup' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Restore from a file…' })).not.toBeInTheDocument();
   });
@@ -272,7 +290,7 @@ describe('Settings', () => {
       'GET /api/health': { status: 'ok', version: '1.2.0' },
     });
     renderWithProviders(<Settings />, { route: '/settings?tab=backups' });
-    await screen.findByText('app-2026-12-08.db');
+    await screen.findByTitle('app-2026-12-08.db');
     const file = new File(['SQLite format 3\0'], 'my-backup.db', { type: 'application/octet-stream' });
     await userEvent.upload(screen.getByLabelText('Restore from a file…'), file);
     expect(await screen.findByText('Restore the uploaded file?')).toBeInTheDocument();
@@ -292,7 +310,7 @@ describe('Settings', () => {
       'POST /api/backups/upload': reply(409, { code: 'backup_too_new', error: 'This backup is from a newer version of the app. Update this install first.' }),
     });
     renderWithProviders(<Settings />, { route: '/settings?tab=backups' });
-    await screen.findByText('app-2026-12-08.db');
+    await screen.findByTitle('app-2026-12-08.db');
     await userEvent.upload(screen.getByLabelText('Restore from a file…'), new File(['x'], 'b.db'));
     expect(await screen.findByRole('alert')).toHaveTextContent('This backup is from a newer version of the app. Update this install first.');
     expect(calls.some((c) => c.path.endsWith('/restore'))).toBe(false);
@@ -308,7 +326,7 @@ describe('Settings', () => {
       },
     });
     renderWithProviders(<Settings />, { route: '/settings?tab=backups' });
-    await screen.findByText('app-2026-12-08.db');
+    await screen.findByTitle('app-2026-12-08.db');
     const listCalls = () => calls.filter((c) => c.method === 'GET' && c.path === '/api/backups').length;
     const input = screen.getByLabelText('Restore from a file…');
     await userEvent.upload(input, new File(['x'], 'a.db'));
