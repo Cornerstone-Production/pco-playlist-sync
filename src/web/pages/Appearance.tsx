@@ -123,6 +123,7 @@ export function Appearance() {
                   {!t.builtIn && (
                     <ConfirmAction
                       label="Delete"
+                      icon="trash"
                       ariaLabel={`Delete ${t.theme.name}`}
                       question="Delete this theme? If it’s in use, everyone sees the Default theme instead."
                       confirmLabel="Yes, delete"

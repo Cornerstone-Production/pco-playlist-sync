@@ -29,7 +29,7 @@ beforeEach(async () => {
   cookie = await setupOwner(app);
 });
 
-const req = (method: 'GET' | 'POST' | 'PATCH', url: string, payload?: object, c = cookie) =>
+const req = (method: 'GET' | 'POST' | 'PATCH' | 'DELETE', url: string, payload?: object, c = cookie) =>
   app.inject({ method, url, headers: { cookie: c }, ...(payload ? { payload } : {}) });
 
 describe('settings', () => {
@@ -111,6 +111,20 @@ describe('backups', () => {
     });
     return sessionCookieOf(acc);
   }
+
+  it('the owner can delete one listed backup, and it is recorded', async () => {
+    seedBackup();
+    writeFileSync(join(backupDir, 'notes.txt'), 'x');
+    const admin = await adminCookie();
+    expect((await req('DELETE', `/api/backups/${FILE}`, undefined, admin)).statusCode).toBe(403);
+    for (const bad of ['notes.txt', '..%2Fapp.db', 'nope.db']) expect((await req('DELETE', `/api/backups/${bad}`)).statusCode, bad).toBe(404);
+    expect(existsSync(join(backupDir, FILE))).toBe(true);
+    expect((await req('DELETE', `/api/backups/${FILE}`)).statusCode).toBe(204);
+    expect((await req('GET', '/api/backups')).json()).toEqual([]);
+    expect(existsSync(join(backupDir, 'notes.txt'))).toBe(true);
+    expect(queryAudit(db, { action: 'backup.deleted', limit: 5 }).items).toMatchObject([{ targetId: FILE }]);
+    expect((await req('DELETE', `/api/backups/${FILE}`)).statusCode).toBe(404);
+  });
 
   it('lists backups without server paths', async () => {
     seedBackup();

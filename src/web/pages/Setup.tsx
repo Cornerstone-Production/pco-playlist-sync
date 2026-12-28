@@ -293,6 +293,7 @@ function SetupPlaylistItem({ m }: { m: Mapping }) {
           </button>
           <ConfirmAction
             label="Delete"
+            icon="trash"
             ariaLabel={`Delete ${m.name}`}
             question="Stop syncing and delete this mapping? The playlist stays on Spotify."
             confirmLabel="Yes, delete"

@@ -54,12 +54,22 @@ export function Attention({ m }: { m: Mapping }) {
   }
 }
 
+/** To the update section in Settings, which has the Update now button or says how to update without it. */
+function UpdateLink({ ready }: { ready: boolean }) {
+  return (
+    <Link to="/settings?tab=backups#updates" className="button secondary">
+      {ready ? 'Update' : 'How to update'}
+    </Link>
+  );
+}
+
 export function Banners({ mappings }: { mappings: Mapping[] }) {
   const conns = useQuery({ queryKey: ['connections'], queryFn: api.connections });
   const updates = useQuery({ queryKey: ['updates'], queryFn: api.updates, staleTime: 60 * 60_000 });
   const review = useQuery({ queryKey: ['review-count'], queryFn: api.reviewCount });
   const spotifyBroken = conns.data?.spotify.needsReconnect || mappings.some((m) => m.attentionReason === 'connection_broken');
   const update = updates.data?.update;
+  const canUpdate = updates.data?.helper === 'ready';
   const notes = httpUrl(update?.notesUrl);
   const reviewCount = review.data?.count ?? 0;
   return (
@@ -87,9 +97,9 @@ export function Banners({ mappings }: { mappings: Mapping[] }) {
         <div className="banner banner-error" role="alert">
           <p>
             Planning Center has retired the version of its API this release uses, so playlists aren’t being updated. Update
-            the app: in its folder, run <code>docker compose pull && docker compose up -d</code>. You don’t need a new
-            Planning Center token, and nothing needs to be set up again.
+            the app{canUpdate ? ' to fix this' : <>: in its folder, run <code>docker compose pull && docker compose up -d</code></>}. You don’t need a new Planning Center token, and nothing needs to be set up again.
           </p>
+          {canUpdate && <UpdateLink ready />}
         </div>
       )}
       {reviewCount > 0 && (
@@ -105,11 +115,14 @@ export function Banners({ mappings }: { mappings: Mapping[] }) {
           <p>
             Version {update.latest} is available (you have {updates.data!.current}).
           </p>
-          {notes && (
-            <a href={notes} target="_blank" rel="noopener noreferrer">
-              Release notes
-            </a>
-          )}
+          <div className="banner-actions">
+            {notes && (
+              <a href={notes} target="_blank" rel="noopener noreferrer">
+                Release notes
+              </a>
+            )}
+            <UpdateLink ready={canUpdate} />
+          </div>
         </div>
       )}
     </>

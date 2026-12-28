@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useIsFetching, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { Navigate, useLocation, useSearchParams } from 'react-router';
 import { api, ApiError, friendlyError, type Backup, type Settings as SettingsData } from '../api';
@@ -11,6 +11,7 @@ import { Users } from './Users';
 import { browser } from '../browser';
 import { ConfirmAction } from '../components/ConfirmAction';
 import { USAGE_DOCS_URL } from '../components/Footer';
+import { Icon } from '../components/Icon';
 import { CopyText } from '../components/CopyText';
 import { Tabs } from '../components/Tabs';
 import { SkipWordsField } from '../components/SkipWordsField';
@@ -413,10 +414,15 @@ function Backups({ isOwner }: { isOwner: boolean }) {
       void qc.invalidateQueries({ queryKey: ['backups'] }); // the filed upload now shows in the list
     },
   });
+  const remove = useMutation({
+    mutationFn: (file: string) => api.deleteBackup(file),
+    onSuccess: (_r, file) => setUploaded((u) => (u === file ? null : u)),
+    onSettled: () => void qc.invalidateQueries({ queryKey: ['backups'] }),
+  });
   if (restarting) return <Restarting file={restarting} />;
   return (
     <>
-      <p className="muted">The app makes a backup before every upgrade. {isOwner ? '' : 'Only the owner can restore one.'}</p>
+      <p className="muted">The app makes a backup before every upgrade. {isOwner ? '' : 'Only the owner can restore or delete one.'}</p>
       {isOwner && (
         <div>
           <div className="actions">
@@ -457,15 +463,19 @@ function Backups({ isOwner }: { isOwner: boolean }) {
           {friendlyError(backups.error)}
         </p>
       )}
+      {remove.isError && (
+        <p className="error" role="alert">
+          {friendlyError(remove.error)}
+        </p>
+      )}
       {backups.isSuccess && backups.data.length === 0 && <p className="muted">No backups yet.</p>}
       {backups.isSuccess && backups.data.length > 0 && (
         <div className="table-wrap">
-          <table className="table">
+          <table className="table backups">
             <thead>
               <tr>
-                <th scope="col">File</th>
                 <th scope="col">Made</th>
-                <th scope="col">App version</th>
+                <th scope="col">Version</th>
                 <th scope="col">Size</th>
                 {isOwner && (
                   <th scope="col">
@@ -476,18 +486,27 @@ function Backups({ isOwner }: { isOwner: boolean }) {
             </thead>
             <tbody>
               {backups.data.map((b) => (
-                <tr key={b.file}>
-                  <td>
-                    <code>{b.file}</code>
-                  </td>
+                <tr key={b.file} title={b.file}>
                   <td>{formatDateTime(b.createdAt)}</td>
                   <td>{b.appVersion ?? 'Unknown'}</td>
                   <td>{size(b.sizeBytes)}</td>
                   {isOwner && (
                     <td>
-                      <button type="button" className="secondary" aria-label={`Restore ${b.file}`} onClick={() => setAsking(b.file)}>
-                        Restore
-                      </button>
+                      <div className="row-actions">
+                        <button type="button" className="secondary icon-button" aria-label={`Restore ${b.file}`} title="Restore" onClick={() => setAsking(b.file)}>
+                          <Icon name="restore" />
+                        </button>
+                        <ConfirmAction
+                          label="Delete"
+                          icon="trash"
+                          ariaLabel={`Delete ${b.file}`}
+                          question="Delete this backup for good?"
+                          confirmLabel="Yes, delete"
+                          onConfirm={() => remove.mutate(b.file)}
+                          busy={remove.isPending}
+                          danger
+                        />
+                      </div>
                     </td>
                   )}
                 </tr>
@@ -651,6 +670,28 @@ function useFocusSkipWords() {
   }, [loaded, hash]);
 }
 
+/** Links to #updates land here once everything above it has loaded, so it doesn't move afterwards. */
+function UpdatesSection() {
+  const { hash, key } = useLocation();
+  const settled = useIsFetching() === 0;
+  const jumped = useRef<string | null>(null);
+  useEffect(() => {
+    if (!settled || hash !== '#updates' || jumped.current === key) return;
+    // A moment's wait: on the first render nothing above has started loading yet.
+    const t = setTimeout(() => {
+      jumped.current = key;
+      document.getElementById('updates')?.scrollIntoView?.({ block: 'start' });
+    }, 100);
+    return () => clearTimeout(t);
+  }, [settled, hash, key]);
+  return (
+    <section className="settings-group" id="updates">
+      <h2>Version and updates</h2>
+      <VersionAndUpdates />
+    </section>
+  );
+}
+
 const TABS = [
   { key: 'sync', label: 'Sync' },
   { key: 'connections', label: 'Connections' },
@@ -714,10 +755,7 @@ export function Settings() {
                     <Backups isOwner={me.data?.role === 'owner'} />
                   </section>
                   <UsageReporting />
-                  <section className="settings-group">
-                    <h2>Version and updates</h2>
-                    <VersionAndUpdates />
-                  </section>
+                  <UpdatesSection />
                 </>
               );
             default:

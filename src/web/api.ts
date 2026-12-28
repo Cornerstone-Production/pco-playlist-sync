@@ -449,6 +449,7 @@ export const api = {
   revokeApiKey: (id: string) => request<void>('DELETE', `/api/api-keys/${enc(id)}`),
   backups: () => get<Backup[]>('/api/backups'),
   /** The owner's download link: a plain attachment, so the browser saves it. */
+  deleteBackup: (file: string) => request<void>('DELETE', `/api/backups/${enc(file)}`),
   backupDownloadUrl: '/api/backups/download',
   /** Uploads a backup file; the answer names the saved copy, which restoreBackup then restores. */
   uploadBackup: (file: File) => request<{ file: string }>('POST', '/api/backups/upload', file),

@@ -21,6 +21,13 @@ const PATHS = {
       <path d="M9 7V4h6v3" />
     </>
   ),
+  restore: (
+    <>
+      <path d="M4 12a8 8 0 1 0 2.6-5.9L4 8.5" />
+      <path d="M4 3.5v5h5" />
+      <path d="M12 8v4.5l3 1.8" />
+    </>
+  ),
   external: (
     <>
       <path d="M14 4h6v6" />

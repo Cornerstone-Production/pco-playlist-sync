@@ -69,6 +69,7 @@ export const AUDIT_ACTIONS = [
   'apikey.revoked',
   'backup.restored',
   'backup.downloaded',
+  'backup.deleted',
   'theme.changed',
   'theme.saved',
   'theme.deleted',

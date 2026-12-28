@@ -1033,6 +1033,12 @@ button:disabled {
 .banner p {
   margin: 0;
 }
+.banner-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
 .banner-error {
   color: var(--error);
   background: var(--error-soft);
@@ -1301,6 +1307,14 @@ button:disabled {
 .table .secondary {
   min-height: 2.25rem;
   padding: 0.3rem 0.75rem;
+}
+.backups td {
+  vertical-align: middle;
+}
+.row-actions .icon-button,
+.table .icon-button {
+  width: 2.25rem;
+  padding: 0;
 }
 .detail-row td {
   background: var(--paper);
