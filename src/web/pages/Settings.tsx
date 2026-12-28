@@ -226,7 +226,7 @@ function ApiKeys() {
         <p>
           A key can’t change settings, users or playlists, and it can’t see the logs. Give each device its own key, so
           you can revoke one without affecting the others.{' '}
-          <a href="https://github.com/jmheist/pco-playlist-sync/blob/dev/docs/companion-api.md" target="_blank" rel="noreferrer">
+          <a href="https://github.com/Cornerstone-Production/pco-playlist-sync/blob/dev/docs/companion-api.md" target="_blank" rel="noreferrer">
             How to use a key
           </a>
         </p>

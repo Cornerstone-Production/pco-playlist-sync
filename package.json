@@ -6,11 +6,11 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/jmheist/pco-playlist-sync.git"
+    "url": "git+https://github.com/Cornerstone-Production/pco-playlist-sync.git"
   },
-  "homepage": "https://github.com/jmheist/pco-playlist-sync#readme",
+  "homepage": "https://github.com/Cornerstone-Production/pco-playlist-sync#readme",
   "bugs": {
-    "url": "https://github.com/jmheist/pco-playlist-sync/issues"
+    "url": "https://github.com/Cornerstone-Production/pco-playlist-sync/issues"
   },
   "type": "module",
   "engines": {

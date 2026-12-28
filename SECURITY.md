@@ -4,7 +4,7 @@
 
 Please report security problems privately, not in a public issue.
 
-1. Open the project's page on GitHub (`jmheist/pco-playlist-sync`).
+1. Open the project's page on GitHub (`Cornerstone-Production/pco-playlist-sync`).
 2. Go to the **Security** tab.
 3. Choose **Report a vulnerability** and describe what you found: what you did, what happened, and which version you ran.
 

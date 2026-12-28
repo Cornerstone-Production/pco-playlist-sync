@@ -3,7 +3,7 @@
 # that for databases, rather than a Windows folder.
 services:
   pco-playlist-sync:
-    image: ghcr.io/${PPS_OWNER:-jmheist}/pco-playlist-sync:${PPS_VERSION:-latest}
+    image: ghcr.io/${PPS_OWNER:-cornerstone-production}/pco-playlist-sync:${PPS_VERSION:-latest}
     container_name: pco-playlist-sync
     ports:
       - "${PPS_PORT:-8888}:8888"

@@ -8,7 +8,7 @@ import { reloadPage } from '../reload';
 import { ConfirmAction } from './ConfirmAction';
 import { CopyText } from './CopyText';
 
-const GUIDE_URL = 'https://github.com/jmheist/pco-playlist-sync/blob/dev/docs/install-mac.md#update-the-app';
+const GUIDE_URL = 'https://github.com/Cornerstone-Production/pco-playlist-sync/blob/dev/docs/install-mac.md#update-the-app';
 /** Joined with ; because Windows PowerShell 5 doesn't know &&. */
 const TERMINAL_LINE = 'cd ~/pco-playlist-sync; docker compose pull; docker compose up -d';
 const POLL_MS = 3000;

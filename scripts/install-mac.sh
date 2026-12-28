@@ -7,7 +7,7 @@ set -euo pipefail
 
 DIR="${HOME}/pco-playlist-sync"
 PORT="8888"
-OWNER="${PPS_OWNER:-jmheist}"
+OWNER="${PPS_OWNER:-cornerstone-production}"
 VERSION="${PPS_VERSION:-latest}"
 UPDATER=1
 
@@ -82,7 +82,7 @@ if [ "$ALREADY" -eq 0 ]; then
   cat >"${DIR}/compose.yaml" <<'COMPOSE'
 services:
   pco-playlist-sync:
-    image: ghcr.io/${PPS_OWNER:-jmheist}/pco-playlist-sync:${PPS_VERSION:-latest}
+    image: ghcr.io/${PPS_OWNER:-cornerstone-production}/pco-playlist-sync:${PPS_VERSION:-latest}
     container_name: pco-playlist-sync
     ports:
       - "${PPS_PORT:-8888}:8888"

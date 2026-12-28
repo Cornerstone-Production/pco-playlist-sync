@@ -205,7 +205,7 @@ describe('GET /api/updates', () => {
     expect(res.statusCode).toBe(200);
     expect(res.json()).toEqual({ current: '0.1.0', channel: 'stable', update: null, checkedAt: expect.any(String), helper: 'missing', job: null });
     expect(f).toHaveBeenCalledTimes(1);
-    expect(String(f.mock.calls[0]![0])).toBe('https://api.github.com/repos/jmheist/pco-playlist-sync/releases?per_page=50');
+    expect(String(f.mock.calls[0]![0])).toBe('https://api.github.com/repos/Cornerstone-Production/pco-playlist-sync/releases?per_page=50');
     expect((await app.inject({ method: 'GET', url: '/api/updates' })).statusCode).toBe(401);
   });
 });

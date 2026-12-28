@@ -39,7 +39,7 @@ You'll paste one line into **Terminal**, an app that's already on your Mac.
 2. Copy this whole line. On GitHub, click the copy button at the right end of the box.
 
    ```sh
-   curl -fsSL https://raw.githubusercontent.com/jmheist/pco-playlist-sync/dev/scripts/install-mac.sh | bash -s -- --version beta
+   curl -fsSL https://raw.githubusercontent.com/Cornerstone-Production/pco-playlist-sync/dev/scripts/install-mac.sh | bash -s -- --version beta
    ```
 
 3. Click in the Terminal window, press **Command-V** to paste, then press **Return**.
@@ -120,7 +120,7 @@ Your playlists, songs and settings are kept.
 
 It's always safe to do Step 2 again. It won't erase anything.
 
-Still stuck? [Tell us on GitHub](https://github.com/jmheist/pco-playlist-sync/issues). Say which step you're on and what you see. A screenshot helps, but cover up any passwords, secrets or keys first.
+Still stuck? [Tell us on GitHub](https://github.com/Cornerstone-Production/pco-playlist-sync/issues). Say which step you're on and what you see. A screenshot helps, but cover up any passwords, secrets or keys first.
 
 ---
 
@@ -143,7 +143,7 @@ Options (add them after `bash -s --` when you pipe from curl, or run the downloa
 For example, to install on port 9000:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/jmheist/pco-playlist-sync/dev/scripts/install-mac.sh | bash -s -- --version beta --port 9000
+curl -fsSL https://raw.githubusercontent.com/Cornerstone-Production/pco-playlist-sync/dev/scripts/install-mac.sh | bash -s -- --version beta --port 9000
 ```
 
 If the port is already in use, the installer stops with a message before changing anything. If the image can't be downloaded (for example `latest` before the first stable release), it stops with a message saying what to change. Running the installer again on an existing install keeps your existing `compose.yaml` and `.env`, including the version and port, and just makes sure the app is running.
@@ -160,7 +160,7 @@ If the port is already in use, the installer stops with a message before changin
 3. Create a file named `.env` next to it with (`PPS_PORT=<number>` can also go here to use a port other than 8888):
 
    ```
-   PPS_OWNER=jmheist
+   PPS_OWNER=cornerstone-production
    PPS_VERSION=beta
    ```
 

@@ -8,7 +8,7 @@
 # Optional environment overrides (skip the prompts): CTID STORAGE TEMPLATE_STORAGE BRIDGE PPS_OWNER PPS_VERSION
 set -euo pipefail
 
-OWNER="${PPS_OWNER:-jmheist}"
+OWNER="${PPS_OWNER:-cornerstone-production}"
 VERSION="${PPS_VERSION:-latest}"
 HOSTNAME_CT="pco-playlist-sync"
 
@@ -123,7 +123,7 @@ printf '\n'
 cat >"${TMP_DIR}/compose.yaml" <<'COMPOSE'
 services:
   pco-playlist-sync:
-    image: ghcr.io/${PPS_OWNER:-jmheist}/pco-playlist-sync:${PPS_VERSION:-latest}
+    image: ghcr.io/${PPS_OWNER:-cornerstone-production}/pco-playlist-sync:${PPS_VERSION:-latest}
     container_name: pco-playlist-sync
     ports:
       - "8888:8888"

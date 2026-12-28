@@ -36,6 +36,10 @@ On a Mac, use **Settings → Backups and version → Update now** ([more](instal
 
 On start, the app saves a backup of the database **before** it changes anything. Backups live in `data/backups`, and each file name records the app and database version it holds. A backup is only made when the database actually needs to change.
 
+### Installed before the project moved to Cornerstone?
+
+On December 28, 2026, the project moved to Cornerstone's GitHub, and new versions are published only there. If the app says a new version is available but updating changes nothing, look in the `.env` file. If it says `PPS_OWNER=jmheist`, change that line to `PPS_OWNER=cornerstone-production`, then upgrade as above. If there's no `PPS_OWNER` line, add it. You only do this once, and nothing is lost.
+
 ## Roll back one version
 
 Every release keeps its database compatible with the release before it. That means going back **one** version is safe and loses nothing:

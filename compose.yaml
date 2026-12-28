@@ -1,9 +1,9 @@
 # Worship Playlist Sync. Start: `docker compose up -d`. Upgrade: `docker compose pull && docker compose up -d`.
 # Roll back: set PPS_VERSION in .env to the previous tag, then `docker compose up -d`.
-# The image comes from ghcr.io/jmheist. To use an image from another account, set PPS_OWNER in .env.
+# The image comes from ghcr.io/cornerstone-production. To use an image from another account, set PPS_OWNER in .env.
 services:
   pco-playlist-sync:
-    image: ghcr.io/${PPS_OWNER:-jmheist}/pco-playlist-sync:${PPS_VERSION:-latest}
+    image: ghcr.io/${PPS_OWNER:-cornerstone-production}/pco-playlist-sync:${PPS_VERSION:-latest}
     container_name: pco-playlist-sync
     ports:
       - "${PPS_PORT:-8888}:8888"
