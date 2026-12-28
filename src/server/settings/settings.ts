@@ -35,6 +35,8 @@ export const SETTING_SCHEMAS = {
   orgTimeZone: z.string().refine(validTimeZone, 'must be a valid IANA time zone'),
   setupComplete: z.boolean(),
   updateChannel: z.enum(['stable', 'beta']),
+  /** Install new versions overnight without asking (needs the host helper). */
+  autoUpdate: z.boolean(),
   /** Plans whose title contains one of these words are skipped by every playlist. */
   skipWords: z.array(z.string()).max(MAX_SKIP_WORDS),
   /** The Planning Center organization every mapping's IDs belong to. Set by the app, never edited directly. */
@@ -68,6 +70,7 @@ export const SETTING_DEFAULTS: SettingsMap = {
   orgTimeZone: 'UTC',
   setupComplete: false,
   updateChannel: 'stable',
+  autoUpdate: false,
   skipWords: [],
   pcoOrgId: null,
   spotifyUserId: null,
@@ -91,16 +94,20 @@ export interface SettingsOptions {
   warn?: (msg: string, meta: { key: string }) => void;
   /** Called after a value has been stored (e.g. to reschedule the sync when its interval changes). */
   onChange?: (key: SettingKey) => void;
+  /** Defaults that depend on this install, used while nothing is stored for the key. */
+  defaults?: Partial<SettingsMap>;
 }
 
 export function createSettings(db: Db, opts: SettingsOptions = {}): Settings {
   const warn = opts.warn ?? ((msg: string, meta: { key: string }) => console.warn(msg, meta));
 
+  const defaults: SettingsMap = { ...SETTING_DEFAULTS, ...opts.defaults };
+
   const readRow = (k: SettingKey) => db.select().from(settings).where(eq(settings.key, k)).get();
 
   const get = <K extends SettingKey>(k: K): SettingsMap[K] => {
     const row = readRow(k);
-    if (!row) return SETTING_DEFAULTS[k];
+    if (!row) return defaults[k];
     try {
       const parsed = SETTING_SCHEMAS[k].safeParse(JSON.parse(row.valueJson));
       if (parsed.success) return parsed.data as SettingsMap[K];
@@ -108,7 +115,7 @@ export function createSettings(db: Db, opts: SettingsOptions = {}): Settings {
       // fall through to the warning and default
     }
     warn(`Stored setting is invalid; using the default`, { key: k });
-    return SETTING_DEFAULTS[k];
+    return defaults[k];
   };
 
   /** What is actually stored: parsed JSON if parseable, else the raw string, null if absent. */

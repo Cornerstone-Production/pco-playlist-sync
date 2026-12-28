@@ -1,13 +1,15 @@
 #!/usr/bin/env bash
 # Installs Worship Playlist Sync with Docker on a Mac. Never uses sudo.
-# Usage: install-mac.sh [--dir <folder>] [--port <port>] [--version <tag>]
+# Usage: install-mac.sh [--dir <folder>] [--port <port>] [--version <tag>] [--no-updater]
 #   --version  image tag to run: latest (default), beta, or a version such as 0.1.0. PPS_VERSION sets it too.
+#   --no-updater  leave out the helper that lets the app update itself from its Settings page.
 set -euo pipefail
 
 DIR="${HOME}/pco-playlist-sync"
 PORT="8888"
 OWNER="${PPS_OWNER:-jmheist}"
 VERSION="${PPS_VERSION:-latest}"
+UPDATER=1
 
 die() {
   printf 'Error: %s\n' "$*" >&2
@@ -31,8 +33,12 @@ while [ "$#" -gt 0 ]; do
       VERSION="$2"
       shift 2
       ;;
+    --no-updater)
+      UPDATER=0
+      shift
+      ;;
     -h | --help)
-      printf 'Usage: %s [--dir <folder>] [--port <port>] [--version <tag>]\n' "$0"
+      printf 'Usage: %s [--dir <folder>] [--port <port>] [--version <tag>] [--no-updater]\n' "$0"
       exit 0
       ;;
     *) die "Unknown option: $1" ;;
@@ -152,6 +158,169 @@ if [ "$i" -ge 60 ]; then
   printf '\nThe app did not answer yet. Check: cd %s && docker compose logs\n' "$DIR"
 fi
 
+# ---- The update helper: lets the app's own "Update now" button work. ----
+
+LABEL="io.github.jmheist.worship-playlist-sync.updater"
+
+xml_escape() { printf '%s' "$1" | sed -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e 's/>/\&gt;/g'; }
+
+install_updater() {
+  local full plist domain tries
+  full="$(pwd -P)"
+  plist="${HOME}/Library/LaunchAgents/${LABEL}.plist"
+  domain="gui/$(id -u)"
+  mkdir -p "${full}/data/update" "${HOME}/Library/LaunchAgents" || return 1
+  cat >"${full}/updater.sh.new" <<'UPDATER' || return 1
+#!/bin/bash
+# Update helper for Worship Playlist Sync. install-mac.sh puts this here; launchd runs it when the app asks for an
+# update, when you log in, and every hour. Each run ends right away unless the app asked.
+#
+# It can do one thing: update this install. It never reads the app's request, only sees that there is one, and it
+# never opens files in data/ from the Mac: the app could have swapped them for links to other files.
+set -u
+export PATH="${PPS_UPDATER_PATH:-/usr/local/bin:/opt/homebrew/bin:${HOME}/.docker/bin:/Applications/Docker.app/Contents/Resources/bin:/usr/bin:/bin:/usr/sbin:/sbin}"
+cd "$(dirname "$0")" || exit 1
+
+SERVICE=pco-playlist-sync
+KEEP=worship-playlist-sync-previous:latest
+START_WAIT="${PPS_UPDATER_START_WAIT:-300}"
+PAUSE="${PPS_UPDATER_PAUSE:-5}"
+LOG=updater.log
+
+log() { printf '%s %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$*" >>"$LOG"; }
+container() { docker compose ps -q "$SERVICE" 2>/dev/null | head -n 1; }
+
+# Writes one status file from inside the container, so data/ is never written from the Mac.
+report() {
+  local id
+  id="$(container)"
+  [ -n "$id" ] || return 1
+  # shellcheck disable=SC2016  # expanded by the shell in the container
+  printf '%s' "$2" | docker exec -i "$id" sh -c 'mkdir -p /data/update-status && cat >"/data/update-status/.$1.new" && mv -f "/data/update-status/.$1.new" "/data/update-status/$1.json"' sh "$1" >/dev/null 2>&1
+}
+step() {
+  log "$1"
+  report status "{\"step\":\"$1\"}"
+}
+
+answers() {
+  local id
+  id="$(container)"
+  [ -n "$id" ] || return 1
+  docker exec "$id" node -e 'const s=(process.env.TLS_MODE||"off").toLowerCase()!=="off";require(s?"node:https":"node:http").get({host:"127.0.0.1",port:process.env.PORT||8888,path:"/api/health",rejectUnauthorized:false,timeout:4000},r=>process.exit(r.statusCode===200?0:1)).on("error",()=>process.exit(1)).on("timeout",function(){this.destroy()})' >/dev/null 2>&1
+}
+
+# True once the app has answered twice in a row, so one that starts and then crashes does not count.
+started() {
+  local deadline=$((SECONDS + START_WAIT)) good=0
+  while [ "$SECONDS" -lt "$deadline" ]; do
+    if answers; then
+      good=$((good + 1))
+      [ "$good" -lt 2 ] || return 0
+    else
+      good=0
+    fi
+    sleep "$PAUSE"
+  done
+  return 1
+}
+
+ID="$(container)"
+[ -n "$ID" ] || exit 0
+
+TAG="$(sed -n 's/^PPS_VERSION=//p' .env 2>/dev/null | tail -n 1 | tr -cd 'A-Za-z0-9._-')"
+report helper "{\"helper\":1,\"at\":$(date +%s),\"tag\":\"${TAG:-latest}\"}"
+
+[ -e data/update/request ] || [ -L data/update/request ] || exit 0
+
+if [ -f "$LOG" ]; then
+  tail -n 300 "$LOG" >"$LOG.new" && mv -f "$LOG.new" "$LOG"
+fi
+log "Update requested"
+# Take the request first, so nothing that goes wrong below can repeat by itself.
+if ! docker exec "$ID" rm -rf /data/update/request >/dev/null 2>&1; then
+  log "Could not take the request; stopping"
+  exit 1
+fi
+
+OLD="$(docker inspect -f '{{.Image}}' "$ID" 2>/dev/null)"
+REF="$(docker inspect -f '{{.Config.Image}}' "$ID" 2>/dev/null)"
+step downloading
+# Name the image in use, so Docker keeps it for going back.
+if [ -z "$OLD" ] || [ -z "$REF" ] || ! docker tag "$OLD" "$KEEP" >>"$LOG" 2>&1; then
+  log "Could not keep the current version; not updating"
+  step download_failed
+  exit 1
+fi
+if ! docker compose pull -q >>"$LOG" 2>&1; then
+  docker rmi "$KEEP" >/dev/null 2>&1
+  step download_failed
+  exit 1
+fi
+
+step restarting
+if docker compose up -d >>"$LOG" 2>&1 && started; then
+  step "done"
+  docker rmi "$KEEP" >/dev/null 2>&1
+  exit 0
+fi
+
+log "The new version did not answer; its last messages:"
+docker compose logs --no-color --tail 50 >>"$LOG" 2>&1
+log "Going back to the previous version"
+if docker tag "$KEEP" "$REF" >>"$LOG" 2>&1 && docker compose up -d >>"$LOG" 2>&1 && started; then
+  step rolled_back
+  docker rmi "$KEEP" >/dev/null 2>&1
+else
+  log "The previous version did not answer either. See docs/upgrade-rollback.md"
+fi
+exit 1
+UPDATER
+  chmod 755 "${full}/updater.sh.new" && mv -f "${full}/updater.sh.new" "${full}/updater.sh" || return 1
+  cat >"$plist" <<PLIST || return 1
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>${LABEL}</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/bin/bash</string>
+    <string>$(xml_escape "$full")/updater.sh</string>
+  </array>
+  <key>WatchPaths</key>
+  <array>
+    <string>$(xml_escape "$full")/data/update</string>
+  </array>
+  <key>StartInterval</key>
+  <integer>3600</integer>
+  <key>RunAtLoad</key>
+  <true/>
+</dict>
+</plist>
+PLIST
+  launchctl bootout "${domain}/${LABEL}" >/dev/null 2>&1 || true
+  # Removing an earlier copy finishes in the background, so the first tries can fail.
+  tries=0
+  while [ "$tries" -lt 5 ]; do
+    if launchctl bootstrap "$domain" "$plist" >/dev/null 2>&1; then
+      return 0
+    fi
+    tries=$((tries + 1))
+    sleep 1
+  done
+  return 1
+}
+
+if [ "$UPDATER" -eq 1 ] && command -v launchctl >/dev/null 2>&1; then
+  if install_updater; then
+    printf 'Added the update helper, so you can update from the app. Your Mac may say a background item was added.\n'
+  else
+    printf 'The update helper could not be added. The app works; to update it, use the Upgrade line below.\n' >&2
+  fi
+fi
+
 cat <<INFO
 
 Worship Playlist Sync is at ${URL}
@@ -159,7 +328,7 @@ Next: follow the setup steps in your web browser. You can close this window.
 
 For later:
 Files and data: ${DIR}
-Upgrade:   cd ${DIR} && docker compose pull && docker compose up -d
+Upgrade:   in the app, under Settings > Backups and version. Or: cd ${DIR} && docker compose pull && docker compose up -d
 Roll back: edit ${DIR}/.env, set PPS_VERSION to the previous version tag (for example 1.2.2), then
            cd ${DIR} && docker compose up -d
 Logs:      cd ${DIR} && docker compose logs -f

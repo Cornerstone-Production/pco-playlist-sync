@@ -137,3 +137,14 @@ describe('settings: theme keys and auditAs', () => {
     expect(queryAudit(db, { action: 'settings.changed', limit: 5 }).items).toHaveLength(0);
   });
 });
+
+describe('per-install defaults', () => {
+  it('apply until a value is stored', () => {
+    const { db } = makeTestDb();
+    const s = createSettings(db, { defaults: { updateChannel: 'beta' } });
+    expect(s.get('updateChannel')).toBe('beta');
+    expect(s.get('autoUpdate')).toBe(false);
+    s.set('updateChannel', 'stable', { kind: 'system' });
+    expect(s.get('updateChannel')).toBe('stable');
+  });
+});

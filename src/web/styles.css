@@ -1182,6 +1182,10 @@ button:disabled {
   overflow-wrap: anywhere;
 }
 
+.facts + p {
+  margin-top: 1rem;
+}
+
 /* inline confirmation */
 .confirm {
   display: inline-flex;

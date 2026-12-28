@@ -1,6 +1,6 @@
 # Update button
 
-Status: waiting for approval.
+Status: approved by Jacob on 2026-12-28.
 
 ## Why
 
