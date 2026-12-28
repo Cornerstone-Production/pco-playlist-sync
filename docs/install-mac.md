@@ -59,7 +59,7 @@ The page in your browser takes you through the rest. Keep it open, and use these
 
 1. **Owner account.** Make up a login for this app: an email address and a new password. Save the password somewhere safe.
 2. **Planning Center.** Follow [Set up Planning Center](setup-pco.md).
-3. **Spotify app** and **Spotify sign-in.** Follow [Set up Spotify](setup-spotify.md). One page near the end will look broken. That's expected, and the guide tells you what to do.
+3. **Spotify app** and **Spotify sign-in.** Follow [Set up Spotify](setup-spotify.md).
 4. **Playlists.** Choose your service type, choose **Create a new playlist**, then **Save playlist**. Then click **Finish setup**.
 
 **It worked when** you see **Setup is complete**. Click **Go to your playlists**, then open Spotify and look for your new playlist.
@@ -201,7 +201,7 @@ docker compose up -d          # start it again
 Other devices on your network can open `http://<the Mac's address>:8888`. Two things to know:
 
 - Set `PUBLIC_URL` in `.env` to the address people use, then run `docker compose up -d`. Invite links use it.
-- The Spotify redirect is separate. On plain HTTP it is always `http://127.0.0.1:8888/callback`, even if you changed the port or set `PUBLIC_URL`, and you finish sign-in by copy and paste. Only an `https://` `PUBLIC_URL` (or opening the app over HTTPS) changes it, to `https://<host>/callback`. See [Set up Spotify](setup-spotify.md).
+- The Spotify redirect is separate. On plain HTTP it is the address the app shows, even if you changed the port or set `PUBLIC_URL`. Only an `https://` `PUBLIC_URL` (or opening the app over HTTPS) changes it, to `https://<host>/callback`. See [Set up Spotify](setup-spotify.md).
 
 For HTTPS, see [Advanced settings](advanced-settings.md#https).
 

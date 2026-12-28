@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- Blocks everything except this page's own script and style. test/scripts/spotify-return.test.ts checks the hashes. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-TN5IAXgOBCl7tGc/srbKXEB7R2WdnrKktDB/Cu/Fs9o='; style-src 'sha256-juMuPopmdGRXCKqnxRBlZwo0bw92OJFzgT5YwpXV2VU='; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Worship Playlist Sync: Spotify sign-in</title>
+<style>
+:root { color-scheme: light dark; }
+body { font: 1.0625rem/1.55 system-ui, sans-serif; max-width: 34rem; margin: 15vh auto 0; padding: 0 1.5rem; color: #1d1b18; background: #faf8f4; }
+h1 { font-size: 1.5rem; line-height: 1.25; margin: 0 0 1rem; }
+p { margin: 0 0 1rem; }
+a { color: #6b4e12; }
+a.button, button { display: inline-block; font: inherit; font-weight: 600; padding: .6rem 1.1rem; border: 1px solid #6b4e12; border-radius: 4px; color: #fff; background: #6b4e12; text-decoration: none; cursor: pointer; }
+button { color: inherit; background: none; }
+details { margin-top: 2rem; }
+summary { cursor: pointer; margin-bottom: 1rem; }
+input { font: inherit; font-size: .875rem; width: 100%; box-sizing: border-box; padding: .5rem; }
+[hidden] { display: none; }
+@media (prefers-color-scheme: dark) {
+  body { color: #ece7dd; background: #141311; }
+  a { color: #cfb37a; }
+  a.button { color: #141311; background: #cfb37a; border-color: #cfb37a; }
+  button { border-color: #cfb37a; }
+}
+</style>
+</head>
+<body>
+<main>
+  <section id="going" hidden>
+    <h1>Taking you back to your app…</h1>
+    <p>If nothing happens, use this button.</p>
+    <p><a class="button" id="go">Go to your app</a></p>
+  </section>
+  <section id="stay" hidden>
+    <h1>One more step</h1>
+    <p>This page can’t send you back by itself, because your app isn’t at a home or office network address. Copy the sign-in address and paste it into your app.</p>
+  </section>
+  <details id="help" hidden>
+    <summary>Didn’t work?</summary>
+    <p>Copy the sign-in address. In your app, on the Spotify sign-in step, open <strong>Having trouble?</strong> and paste it there. Do it soon, because it stops working after a few minutes.</p>
+    <p><button type="button" id="copy">Copy the sign-in address</button></p>
+    <p id="copied" role="status"></p>
+    <p id="manual" hidden><input id="address" readonly aria-label="Sign-in address"></p>
+  </details>
+  <section id="nothing">
+    <h1>Nothing to do here</h1>
+    <p>Worship Playlist Sync uses this page to finish signing in to Spotify. To sign in, start from your own app.</p>
+    <p><a href="https://github.com/Cornerstone-Production/pco-playlist-sync">About Worship Playlist Sync</a></p>
+  </section>
+</main>
+<script>
+'use strict';
+/* rules:start */
+/**
+ * Is this host on someone's own computer or network? A sign-in code must never be sent to a site on the internet:
+ * anyone can make a sign-in link that ends on this page, so the address in it can't be trusted.
+ */
+function isHome(host) {
+  const ip = /^(\d+)\.(\d+)\.\d+\.\d+$/.exec(host);
+  if (ip) {
+    const a = Number(ip[1]);
+    const b = Number(ip[2]);
+    return a === 10 || a === 127 || (a === 192 && b === 168) || (a === 172 && b >= 16 && b <= 31) || (a === 169 && b === 254) || (a === 100 && b >= 64 && b <= 127);
+  }
+  if (host.startsWith('[')) return /^\[(::1\]$|f[cd][0-9a-f]{2}:|fe[89ab][0-9a-f]:)/.test(host);
+  // Names only a home or office network can answer. Two-letter and xn-- names without a dot can be countries.
+  if (!host.includes('.')) return /^[a-z0-9_-]{3,63}$/.test(host) && !host.startsWith('xn--');
+  return /\.(local|lan|home|internal|localdomain|localhost|home\.arpa)$/.test(host);
+}
+
+/** Where to send the browser: the app's own /callback, or null when the address is missing or not a home one. */
+function target(search) {
+  const from = new URLSearchParams(search);
+  const state = from.get('state') || '';
+  const part = state.split('.')[1];
+  if (!part) return null;
+  let raw;
+  let url;
+  try {
+    raw = atob(part.replace(/-/g, '+').replace(/_/g, '/'));
+    url = new URL(raw);
+  } catch {
+    return null;
+  }
+  // The app sends its bare address. Anything more, or written an odd way, is not from the app.
+  if (url.origin !== raw || !/^https?:$/.test(url.protocol) || !isHome(url.hostname)) return null;
+  const to = new URLSearchParams();
+  for (const key of ['code', 'error', 'state']) if (from.has(key)) to.set(key, from.get(key));
+  return url.origin + '/callback?' + to;
+}
+/* rules:end */
+
+const $ = (id) => document.getElementById(id);
+const params = new URLSearchParams(location.search);
+if (params.has('state') && (params.has('code') || params.has('error'))) {
+  const to = target(location.search);
+  $('nothing').hidden = true;
+  $('help').hidden = false;
+  $(to ? 'going' : 'stay').hidden = false;
+  $('copy').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(location.href);
+      $('copied').textContent = 'Copied.';
+    } catch {
+      $('manual').hidden = false;
+      $('address').value = location.href;
+      $('address').select();
+      $('copied').textContent = 'Copy this address:';
+    }
+  };
+  if (to) {
+    $('go').href = to;
+    // Someone who came back here with the Back button wants this page, not another jump.
+    const [nav] = performance.getEntriesByType('navigation');
+    if (!nav || nav.type !== 'back_forward') setTimeout(() => location.assign(to), 300);
+  } else {
+    $('help').open = true;
+  }
+}
+</script>
+</body>
+</html>

@@ -16,10 +16,10 @@ Worship Playlist Sync writes to Spotify through a small developer app that you c
 4. **Redirect URI**: copy this address, paste it in exactly, and choose **Add**. It then appears in the list above the field.
 
    ```
-   http://127.0.0.1:8888/callback
+   https://cornerstone-production.github.io/pco-playlist-sync/spotify/
    ```
 
-   Only if someone set the app up with an `https://` address, use that instead: `https://<PUBLIC_URL host>/callback`, for example `https://playlists.example.org/callback`. It must match `PUBLIC_URL` in your `.env`, plus `/callback`.
+   Include the slash at the end. Only if someone set the app up with an `https://` address, use that instead: `https://<PUBLIC_URL host>/callback`, for example `https://playlists.example.org/callback`. It must match `PUBLIC_URL` in your `.env`, plus `/callback`.
 5. If the form asks **Which API/SDKs are you planning to use?**, choose **Web API**. Newer versions of the form don't ask; that's fine.
 6. Tick **I understand and agree with Spotify's Developer Terms of Service and Design Guidelines** and choose **Save**.
 7. On the app's page, open **Settings**. Copy the **Client ID**, then choose **View client secret** and copy the **Client secret**.
@@ -32,22 +32,33 @@ In the wizard, on the **Spotify app** step, paste the Client ID and the Client s
 
 ![Setup step: Spotify app details](images/setup-spotify-app.png)
 
-## 3. Sign in (paste-back)
+## 3. Sign in
 
-This step looks odd but takes one minute. After you agree, Spotify sends your browser to a page that cannot load. That is expected. You copy that page's address and paste it into the app. (The reason: Spotify only allows a plain `http` redirect to `127.0.0.1`, which means "this computer".)
+1. On the **Spotify sign-in** step, choose **Sign in to Spotify**.
+2. Spotify shows **Allow Spotify to connect to** with your app's name and the account it will use. Check that it is the account that should own the playlists; if not, choose **Not you?** and switch. Spotify lists what the app may do (view your account data and playlists, and create and edit playlists). Choose **Agree**.
+3. You see **Taking you back to your app…** for a moment, and then you're back in the setup page, signed in.
 
-1. On the **Spotify sign-in** step, check that the redirect address shown is listed in your Spotify app's Redirect URIs.
-2. Choose **Sign in to Spotify**, then **Open Spotify sign-in**. A new tab opens on Spotify.
-3. Spotify shows **Allow Spotify to connect to** with your app's name and the account it will use. Check that it is the account that should own the playlists; if not, choose **Not you?** and switch. Spotify lists what the app may do (view your account data and playlists, and create and edit playlists). Choose **Agree**.
-4. Spotify sends that tab to `http://127.0.0.1:8888/callback?code=...&state=...`. The page shows an error such as "This site can't be reached". **That is normal.** Do not close the tab yet.
-5. Copy the **whole address** from the tab's address bar.
-6. Go back to the wizard tab, paste it into **Paste the address you landed on** and choose **Finish sign-in**.
+![Setup step: Spotify sign-in](images/setup-spotify-sign-in.png)
 
-![Setup step: paste the address Spotify sent you to](images/setup-spotify-paste-back.png)
+**What is that page in between?** Spotify only sends people back to a secure (`https`) web address, and an app on your own computer doesn't have one. So Spotify sends you to a small page of ours, which sends you on to your app. It never sees your password or your app's keys. More in [How it works](how-it-works.md#what-the-app-connects-to).
 
-The sign-in code in that address works only once and only for a short time, so paste it soon after. If it fails, choose **Start again** and repeat.
+### If you don't get back to the app
 
-If you reach the app over HTTPS and the redirect address in your Spotify app is `https://.../callback`, the browser comes back to the app directly and you do not need to paste anything.
+- **You're stuck on "Taking you back to your app…"** Choose **Go to your app**. If that doesn't help, open **Didn't work?**, choose **Copy the sign-in address**, and go back to the app. On the Spotify sign-in step, open **Having trouble?**, paste the address and choose **Finish sign-in**. Do it soon: the address works once and only for a few minutes.
+- **Your browser says it can't reach the page, and the address starts with your app's address.** Make sure the app is running, then sign in again.
+- **Spotify says "invalid redirect URI".** The address in your Spotify app isn't exactly the one the app shows. Check for a missing slash at the end.
+
+### The older sign-in, by copy and paste
+
+If the page in between can't be opened from your network, open **Having trouble?** and choose **Use the older sign-in**. Add `http://127.0.0.1:8888/callback` to your Spotify app's Redirect URIs, then:
+
+1. Choose **Sign in to Spotify**, then **Open Spotify sign-in**. A new tab opens. Choose **Agree**.
+2. That tab ends on an error such as "This site can't be reached". **That is normal.** Copy the **whole address** from its address bar.
+3. Go back to the app, paste it into **Paste the address you landed on** and choose **Finish sign-in**.
+
+If a copy of the app also runs on the computer you're using, stop that copy first. It answers at the same address, and you'd lose the one you need to copy.
+
+**Was your app set up before the easier sign-in existed?** It keeps using this older one, and nothing breaks. To switch, open **Settings → Connections**, choose **Sign in again**, and open **Use the easier sign-in**.
 
 ## If Spotify asks you to sign in again later
 
@@ -59,7 +70,6 @@ The app refuses to sign in with a different Spotify account while it has playlis
 
 ## Tips
 
-- If a sign-in fails with "invalid redirect URI", the address in the Spotify app and the address shown in the wizard are not exactly the same. Check `http` or `https` and the path `/callback`. On plain HTTP the address is always `http://127.0.0.1:8888/callback`, even if you run the app on another port. With an `https://` `PUBLIC_URL`, it is `<PUBLIC_URL>/callback`.
 - The app never adds tracks that Spotify marks as explicit.
 
 Next: go back to the setup page and add your first playlist. If you're following the Mac guide, carry on with [Step 3](install-mac.md#step-3-follow-the-setup-page). In the Windows guide, it's [Step 4](install-windows.md#step-4-follow-the-setup-page).

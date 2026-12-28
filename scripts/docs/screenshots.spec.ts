@@ -1,7 +1,14 @@
 import { fileURLToPath } from 'node:url';
-import { E2E, expect, OWNER, signInOnSpotify, test } from '../../e2e/fixtures.js';
+import type { Page } from '@playwright/test';
+import { DEFAULT_URLS } from '../../src/server/config.js';
+import { E2E, expect, OWNER, RETURN_PAGE, test } from '../../e2e/fixtures.js';
 
 const OUT = fileURLToPath(new URL('../../docs/images/', import.meta.url));
+
+/** People copy what they see: show the published return page's address, not the mock's. */
+async function showRealAddress(page: Page): Promise<void> {
+  await page.getByText(RETURN_PAGE).evaluate((el, url) => (el.textContent = url), DEFAULT_URLS.spotifyReturnPage);
+}
 
 /** Walks the setup wizard against the mocks and saves the screenshots the docs use. Not part of `npm run e2e`. */
 test('capture documentation screenshots', async ({ page }) => {
@@ -23,15 +30,14 @@ test('capture documentation screenshots', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Spotify app' })).toBeVisible();
   await page.getByLabel('Client ID').fill('example-client-id');
   await page.getByLabel('Client secret').fill('example-client-secret');
+  await showRealAddress(page);
   await shot('setup-spotify-app');
   await page.getByRole('button', { name: 'Save app details' }).click();
 
   await expect(page.getByRole('heading', { name: 'Spotify sign-in' })).toBeVisible();
+  await showRealAddress(page);
+  await shot('setup-spotify-sign-in');
   await page.getByRole('button', { name: 'Sign in to Spotify' }).click();
-  const landed = await signInOnSpotify(page);
-  await page.getByLabel('Paste the address you landed on').fill(landed);
-  await shot('setup-spotify-paste-back');
-  await page.getByRole('button', { name: 'Finish sign-in' }).click();
 
   await expect(page.getByRole('heading', { name: 'Playlists', level: 2 })).toBeVisible();
   await page.getByLabel('Service type in Planning Center').selectOption({ label: E2E.serviceTypeName });

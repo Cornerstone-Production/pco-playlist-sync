@@ -8,7 +8,7 @@ These are environment variables in the `.env` file next to `compose.yaml`. After
 |---|---|---|
 | `PPS_VERSION` | `latest` | Which image version to run. See [upgrade and rollback](upgrade-rollback.md). |
 | `PPS_PORT` | `8888` | The port on your machine that the app is published on. |
-| `PUBLIC_URL` | empty | The address people type to reach the app, for example `https://playlists.example.org`. Used for invite links. If it starts with `https://`, it also sets the Spotify redirect address (`<PUBLIC_URL>/callback`). With plain HTTP the Spotify redirect is always `http://127.0.0.1:8888/callback`, whatever port or `PUBLIC_URL` you use. |
+| `PUBLIC_URL` | empty | The address people type to reach the app, for example `https://playlists.example.org`. Used for invite links. If it starts with `https://`, it also sets the Spotify redirect address (`<PUBLIC_URL>/callback`). With plain HTTP, Spotify sends people back through a [page of ours](setup-spotify.md#3-sign-in), whatever port or `PUBLIC_URL` you use. |
 | `TLS_MODE` | `off` | `off` is plain HTTP. `selfsigned` makes the app serve HTTPS with a certificate it generates. `files` serves HTTPS with your own certificate. |
 | `PUBLIC_HOSTNAME` | empty | A host name to put in the self-signed certificate (in addition to `localhost` and the machine's LAN addresses). |
 | `TRUST_PROXY` | off | Set to `true` only if the app sits behind your own reverse proxy. It makes the app believe the proxy's `X-Forwarded-*` headers about client address, protocol and host. It trusts every hop, so never turn it on when people can reach the app directly. |

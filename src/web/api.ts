@@ -47,13 +47,17 @@ export interface Connections {
     premiumRequired: boolean;
     /** The redirect URI to register with Spotify, and how sign-in returns (same as POST /spotify/start). */
     redirectUri: string;
-    mode: 'direct' | 'paste';
+    mode: SpotifyReturnMode;
+    /** The redirect URI for a Spotify app set up now; differs from redirectUri on installs that still paste. */
+    appRedirectUri: string;
   };
 }
+/** How the browser gets back from Spotify: by itself, through the return page, or by pasting the address. */
+export type SpotifyReturnMode = 'direct' | 'page' | 'paste';
 export interface SpotifyStart {
   authorizeUrl: string;
   redirectUri: string;
-  mode: 'direct' | 'paste';
+  mode: SpotifyReturnMode;
 }
 export interface ServiceType {
   id: string;
@@ -389,7 +393,8 @@ export const api = {
   setSpotifyApp: (clientId: string, clientSecret: string) =>
     request<{ appConfigured: true; connected: boolean }>('PUT', '/api/connections/spotify/app', { clientId, clientSecret }),
   startSpotify: (returnTo?: 'setup' | 'settings') =>
-    request<SpotifyStart>('POST', '/api/connections/spotify/start', returnTo ? { returnTo } : undefined),
+    request<SpotifyStart>('POST', '/api/connections/spotify/start', { appOrigin: window.location.origin, ...(returnTo ? { returnTo } : {}) }),
+  setSpotifyReturn: (method: 'page' | 'paste') => request<unknown>('PUT', '/api/connections/spotify/return', { method }),
   completeSpotify: (callbackUrl: string) =>
     request<{ connected: true; displayName: string }>('POST', '/api/connections/spotify/complete', { callbackUrl }),
   serviceTypes: () => get<ServiceType[]>('/api/pco/service-types'),

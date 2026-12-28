@@ -399,7 +399,7 @@ describe('startServer: proxy and upstream config', () => {
       url: '/api/connections/spotify/start',
       headers: { cookie, 'x-forwarded-proto': 'https', 'x-forwarded-host': 'sync.example.org' },
     });
-    expect(startRes.json()).toMatchObject({ redirectUri: 'http://127.0.0.1:8888/callback', mode: 'paste' });
+    expect(startRes.json()).toMatchObject({ redirectUri: 'https://cornerstone-production.github.io/pco-playlist-sync/spotify/', mode: 'page' });
   });
 
   it('sends Spotify sign-in to the configured accounts base URL', async () => {

@@ -34,6 +34,8 @@ describe('loadConfig', () => {
       pcoBaseUrl: 'https://api.planningcenteronline.com',
       spotifyApiBaseUrl: 'https://api.spotify.com',
       spotifyAccountsBaseUrl: 'https://accounts.spotify.com',
+      // Typed into every install's Spotify app: changing it breaks their sign-in.
+      spotifyReturnPageUrl: 'https://cornerstone-production.github.io/pco-playlist-sync/spotify/',
     });
   });
   it('reads TLS, proxy and base-URL overrides', () => {

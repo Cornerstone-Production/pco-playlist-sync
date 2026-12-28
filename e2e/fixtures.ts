@@ -12,7 +12,9 @@ export { E2E, expect };
 const MOCK = `http://127.0.0.1:${MOCK_PORTS.pco}`;
 const SERVER_ENTRY = fileURLToPath(new URL('../dist/server/index.js', import.meta.url));
 
-/** Where Spotify sends the browser (paste-back flow); nothing listens there, the tests stub it. */
+/** The return page, served by the mock from site/spotify. */
+export const RETURN_PAGE = `http://127.0.0.1:${MOCK_PORTS.spotifyAccounts}/return/`;
+/** Where Spotify sends the browser in the older paste-back sign-in; nothing listens there. */
 export const SPOTIFY_REDIRECT_URI = 'http://127.0.0.1:8888/callback';
 
 export const OWNER = { email: 'owner@example.test', password: 'correct horse battery staple 1' };
@@ -80,6 +82,7 @@ async function startApp(): Promise<{ app: RunningApp; stop: () => Promise<void> 
       PCO_BASE_URL: MOCK,
       SPOTIFY_API_BASE_URL: `http://127.0.0.1:${MOCK_PORTS.spotifyApi}`,
       SPOTIFY_ACCOUNTS_BASE_URL: `http://127.0.0.1:${MOCK_PORTS.spotifyAccounts}`,
+      SPOTIFY_RETURN_PAGE_URL: RETURN_PAGE,
       // Test runs never report to the real Worker; the mock server just answers 404.
       REPORTING_URL: MOCK,
     },
@@ -154,7 +157,7 @@ export async function fastSetup(app: RunningApp): Promise<Seeded> {
   // The mock authorize endpoint answers with a redirect to the redirect URI; its Location is the pasted address.
   const authorize = await fetch(start.authorizeUrl, { redirect: 'manual' });
   const landed = authorize.headers.get('location');
-  expect(landed, 'mock authorize redirect').toContain(SPOTIFY_REDIRECT_URI);
+  expect(landed, 'mock authorize redirect').toContain(RETURN_PAGE);
   await ok(api.post('/api/connections/spotify/complete', { data: { callbackUrl: landed } }), 'finish Spotify sign-in');
   const created = (await (
     await ok(

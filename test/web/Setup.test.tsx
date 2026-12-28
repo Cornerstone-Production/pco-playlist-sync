@@ -15,6 +15,7 @@ const status = (s: Partial<Record<'needsOwner' | 'pcoConnected' | 'spotifyConnec
   setupComplete: false,
   ...s,
 });
+const RETURN_PAGE = 'https://cornerstone-production.github.io/pco-playlist-sync/spotify/';
 const connections = (appConfigured: boolean, connected = false, redirectUri = 'http://127.0.0.1:8888/callback') => ({
   pco: { connected: true, orgName: 'Grace Church', needsReconnect: false, tokenPageUrl: 'https://pco.example/oauth/applications' },
   spotify: {
@@ -24,7 +25,8 @@ const connections = (appConfigured: boolean, connected = false, redirectUri = 'h
     needsReconnect: false,
     premiumRequired: true,
     redirectUri,
-    mode: redirectUri.startsWith('https://') ? 'direct' : 'paste',
+    mode: redirectUri === RETURN_PAGE ? 'page' : redirectUri.startsWith('https://') ? 'direct' : 'paste',
+    appRedirectUri: redirectUri.startsWith('https://') ? redirectUri : RETURN_PAGE,
   },
 });
 
@@ -182,6 +184,41 @@ describe('Setup wizard', () => {
     const post = calls.find((c) => c.path === '/api/connections/spotify/complete')!;
     expect(post.body).toEqual({ callbackUrl: landed });
     expect(post.headers['content-type']).toBe('application/json');
+  });
+
+  it('return page: goes to Spotify in this tab, and offers help that takes a pasted address', async () => {
+    const calls = mockApi({
+      'GET /api/setup/status': status({ pcoConnected: true }),
+      'GET /api/auth/me': me,
+      'GET /api/connections': connections(true, false, RETURN_PAGE),
+      'POST /api/connections/spotify/start': { authorizeUrl: 'https://accounts.spotify.com/authorize?z=3', redirectUri: RETURN_PAGE, mode: 'page' },
+      'POST /api/connections/spotify/complete': { connected: true, displayName: 'Worship Team' },
+      'PUT /api/connections/spotify/return': {},
+    });
+    renderWithProviders(<Setup />, { route: '/setup' });
+    await userEvent.click(await screen.findByRole('button', { name: 'Sign in to Spotify' }));
+    await waitFor(() => expect(browser.goTo).toHaveBeenCalledWith('https://accounts.spotify.com/authorize?z=3'));
+    expect(screen.queryByText('Use the easier sign-in')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByText('Having trouble?'));
+    await userEvent.type(screen.getByLabelText('Paste the address you landed on'), `${RETURN_PAGE}?code=a&state=b.c`);
+    await userEvent.click(screen.getByRole('button', { name: 'Finish sign-in' }));
+    await waitFor(() => expect(calls.find((c) => c.path === '/api/connections/spotify/complete')?.body).toEqual({ callbackUrl: `${RETURN_PAGE}?code=a&state=b.c` }));
+    await userEvent.click(screen.getByRole('button', { name: 'Use the older sign-in' }));
+    await waitFor(() => expect(calls.find((c) => c.path === '/api/connections/spotify/return')?.body).toEqual({ method: 'paste' }));
+  });
+
+  it('an install with the old address can switch, and is shown the address to add first', async () => {
+    const calls = mockApi({
+      'GET /api/setup/status': status({ pcoConnected: true }),
+      'GET /api/auth/me': me,
+      'GET /api/connections': connections(true),
+      'PUT /api/connections/spotify/return': {},
+    });
+    renderWithProviders(<Setup />, { route: '/setup' });
+    await userEvent.click(await screen.findByText('Use the easier sign-in'));
+    expect(screen.getByText(RETURN_PAGE)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'I’ve added it' }));
+    await waitFor(() => expect(calls.find((c) => c.path === '/api/connections/spotify/return')?.body).toEqual({ method: 'page' }));
   });
 
   it('direct mode navigates to Spotify', async () => {

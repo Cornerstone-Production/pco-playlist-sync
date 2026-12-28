@@ -15,6 +15,7 @@
  *   - any call to a Spotify endpoint removed in Feb 2026;
  *   - any playlist write that contains an explicit track.
  */
+import { readFileSync } from 'node:fs';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { http, HttpResponse, type HttpHandler } from 'msw';
 import type { JsonApiResource } from '../../src/server/pco/http.js';
@@ -230,6 +231,11 @@ export function startMockServers(host = '127.0.0.1') {
           return send(400, { error: { status: 400, message: 'refused by mock: explicit or unknown track' } });
         }
       }
+    }
+    // The real return page (on GitHub Pages for everyone else).
+    if (role === 'spotifyAccounts' && method === 'GET' && pathname === '/return/') {
+      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+      return void res.end(readFileSync('site/spotify/index.html'));
     }
     if (role === 'spotifyAccounts' && method === 'GET' && pathname === '/authorize') {
       const redirect = searchParams.get('redirect_uri');

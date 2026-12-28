@@ -211,7 +211,7 @@ Worship Playlist Sync is running in container ${CTID}.
 Open: http://${IP}:8888
 
 Note: Spotify only accepts http://127.0.0.1 redirects, or https with a real host name. See the Proxmox install
-guide for the paste-back sign-in and for HTTPS options.
+guide for the Spotify sign-in and for HTTPS options.
 
 Upgrade:   pct exec ${CTID} -- bash -c 'cd /opt/pco-playlist-sync && docker compose pull && docker compose up -d'
 Roll back: edit /opt/pco-playlist-sync/.env in the container (pct enter ${CTID}), set PPS_VERSION to the previous

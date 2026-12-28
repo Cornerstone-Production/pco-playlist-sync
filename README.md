@@ -84,7 +84,7 @@ This installs the beta, the only version available until the first stable releas
 | | |
 |---|---|
 | ![Review screen: pick the right Spotify version of a song.](docs/images/review.png) | ![Settings, Appearance: pick a theme.](docs/images/appearance.png) |
-| ![Setup: connect Planning Center.](docs/images/setup-pco.png) | ![Setup: Spotify sign-in by paste-back.](docs/images/setup-spotify-paste-back.png) |
+| ![Setup: connect Planning Center.](docs/images/setup-pco.png) | ![Setup: Spotify sign-in.](docs/images/setup-spotify-sign-in.png) |
 
 The screenshots use made-up demo data.
 

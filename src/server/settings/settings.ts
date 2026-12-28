@@ -43,6 +43,11 @@ export const SETTING_SCHEMAS = {
   pcoOrgId: z.string().min(1).nullable(),
   /** The Spotify account that owns the playlists. Set by the app, never edited directly. */
   spotifyUserId: z.string().min(1).nullable(),
+  /**
+   * How a sign-in on plain HTTP gets back from Spotify: through the return page, or by pasting the address. Null until
+   * chosen: installs whose Spotify app was saved before the return page existed have only the old address registered.
+   */
+  spotifyReturn: z.enum(['page', 'paste']).nullable(),
   /** The active theme: a built-in id or the id of one of customThemes. Set through the theme routes only. */
   themeId: z.string().min(1).max(64),
   /** Themes this app's admins made or imported. Set through the theme routes only. */
@@ -74,6 +79,7 @@ export const SETTING_DEFAULTS: SettingsMap = {
   skipWords: [],
   pcoOrgId: null,
   spotifyUserId: null,
+  spotifyReturn: null,
   themeId: 'default',
   customThemes: [],
   trackCache: {},
