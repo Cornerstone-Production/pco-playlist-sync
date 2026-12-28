@@ -25,6 +25,8 @@ export const PICKUP_MS = MINUTE;
 /** Longer than the helper's own limits for a slow download, starting, and going back. */
 const STALLED_MS = 2 * HOUR;
 const HELPER_FRESH_MS = 7 * DAY;
+/** Counted from the request. After a slower update the page just says it's on the latest version. */
+const SHOW_UPDATED_MS = 10 * MINUTE;
 const SHOW_RESULT_MS = DAY;
 const MAX_FILE_BYTES = 4096;
 
@@ -61,7 +63,7 @@ const present = (path: string): boolean => lstatSync(path, { throwIfNoEntry: fal
 
 export interface UpdateInstaller {
   helper(): UpdateHelperState;
-  /** The update in progress, or the last one's result for a day. Withdraws a request nobody took. */
+  /** The update in progress, or the last one's result for a while. Withdraws a request nobody took. */
   job(): UpdateJob | null;
   /** The same, however long ago. */
   lastJob(): UpdateJob | null;
@@ -108,7 +110,8 @@ export function createUpdateInstaller(o: { dataDir: string; version: string; now
   const job = () => {
     const j = lastJob();
     const at = lastRequest()?.at ?? 0;
-    return j && (isUpdateActive(j) || now() - at < SHOW_RESULT_MS) ? j : null;
+    const showFor = j?.state === 'updated' ? SHOW_UPDATED_MS : SHOW_RESULT_MS;
+    return j && (isUpdateActive(j) || now() - at < showFor) ? j : null;
   };
 
   return {
