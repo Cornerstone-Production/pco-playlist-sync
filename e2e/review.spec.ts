@@ -17,7 +17,19 @@ test('review: choosing a candidate updates the Spotify playlist', async ({ app, 
 
   // Pick the second version (Choir Beta).
   const beta = ambiguous.locator('.candidate').filter({ hasText: 'Choir Beta' });
+  // The song folds and the next one comes into view right away, while the save is still held back.
+  let release!: () => void;
+  const held = new Promise<void>((r) => (release = r));
+  await page.route('**/api/review/choose', async (route) => {
+    await held;
+    await route.continue();
+  });
   await beta.getByRole('button', { name: 'Use this' }).click();
+  await expect(ambiguous.getByText(/^Saving /)).toBeVisible();
+  await expect(ambiguous.locator('.candidate')).toHaveCount(0);
+  await expect(explicitOnly.getByRole('heading', { level: 2 })).toBeFocused();
+  await expect(explicitOnly.getByRole('heading', { level: 2 })).toBeInViewport();
+  release();
   await expect(page.getByRole('status').filter({ hasText: 'Match saved.' })).toBeVisible();
   await expect(ambiguous.getByText(/^Matched to/)).toBeVisible();
   await expect(ambiguous.locator('.candidate')).toHaveCount(0);
