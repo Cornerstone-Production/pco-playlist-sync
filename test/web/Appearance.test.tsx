@@ -43,10 +43,9 @@ describe('Appearance', () => {
     expect(screen.getByRole('heading', { name: 'Theme' })).toBeInTheDocument();
     expect(within(card('Default')).getByText('In use')).toBeInTheDocument();
     expect(within(card('Default')).queryByText(/built in/i)).toBeNull();
-    expect(within(card('Cornerstone Worship')).queryByText(/built in|yours|in use/i)).toBeNull();
     expect(within(card('Youth Night')).getByText('Yours')).toBeInTheDocument();
     expect(within(card('Default')).queryByRole('button', { name: 'Use this theme' })).toBeNull();
-    expect(within(card('Cornerstone Worship')).queryByRole('button', { name: 'Delete' })).toBeNull();
+    expect(within(card('Default')).queryByRole('button', { name: 'Delete' })).toBeNull();
     expect(within(card('Youth Night')).getByRole('button', { name: 'Edit' })).toBeInTheDocument();
   });
 

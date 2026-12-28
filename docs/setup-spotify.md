@@ -13,10 +13,13 @@ PCO Playlist Sync writes to Spotify through a small developer app that you creat
 1. Go to the [Spotify developer dashboard](https://developer.spotify.com/dashboard), signed in with the account that will own the playlists, and choose **Create app**.
 2. **App name** and **App description**: anything you like, for example "Church Playlists" and "Builds playlists from Planning Center". Both are required.
 3. **Website**: optional. Leave it blank.
-4. **Redirect URI**: this is the address Spotify sends you back to after you sign in. Paste the address that fits how you reach the app, exactly, with no slash at the end, and choose **Add**. It then appears in the list above the field. You can add both.
-   - Plain HTTP (most home and church LAN installs): `http://127.0.0.1:8888/callback`
-     (If you followed the [Mac guide](install-mac.md), this is the one.)
-   - HTTPS (your own reverse proxy, or the built-in self-signed certificate): `https://<PUBLIC_URL host>/callback`, for example `https://playlists.example.org/callback`. It must match `PUBLIC_URL` in your `.env`, plus `/callback`.
+4. **Redirect URI**: copy this address, paste it in exactly, and choose **Add**. It then appears in the list above the field.
+
+   ```
+   http://127.0.0.1:8888/callback
+   ```
+
+   Only if someone set the app up with an `https://` address, use that instead: `https://<PUBLIC_URL host>/callback`, for example `https://playlists.example.org/callback`. It must match `PUBLIC_URL` in your `.env`, plus `/callback`.
 5. If the form asks **Which API/SDKs are you planning to use?**, choose **Web API**. Newer versions of the form don't ask; that's fine.
 6. Tick **I understand and agree with Spotify's Developer Terms of Service and Design Guidelines** and choose **Save**.
 7. On the app's page, open **Settings**. Copy the **Client ID**, then choose **View client secret** and copy the **Client secret**.
@@ -59,4 +62,4 @@ The app refuses to sign in with a different Spotify account while it has playlis
 - If a sign-in fails with "invalid redirect URI", the address in the Spotify app and the address shown in the wizard are not exactly the same. Check `http` or `https` and the path `/callback`. On plain HTTP the address is always `http://127.0.0.1:8888/callback`, even if you run the app on another port. With an `https://` `PUBLIC_URL`, it is `<PUBLIC_URL>/callback`.
 - The app never adds tracks that Spotify marks as explicit.
 
-Next: [install the app](install-mac.md) if you have not yet, then add your first playlist in the wizard.
+Next: go back to the setup page and add your first playlist. If you're following the Mac guide, carry on with [Step 3](install-mac.md#step-3-follow-the-setup-page).

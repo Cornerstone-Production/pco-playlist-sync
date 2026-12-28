@@ -11,7 +11,7 @@ There are three ways to run the app on a server:
 Run this on the **Proxmox host**, as root (for example in the host's Shell in the web UI):
 
 ```sh
-curl -fsSL https://github.com/jmheist/pco-playlist-sync/releases/latest/download/install-proxmox.sh | bash
+curl -fsSL https://raw.githubusercontent.com/jmheist/pco-playlist-sync/dev/scripts/install-proxmox.sh | bash -s -- --version beta
 ```
 
 It asks four questions. Press Enter to accept the default shown in brackets.
@@ -25,13 +25,7 @@ It asks four questions. Press Enter to accept the default shown in brackets.
 
 To skip the questions, set them as variables: `CTID`, `STORAGE`, `TEMPLATE_STORAGE`, `BRIDGE`.
 
-To start on a specific image tag, add `--version <tag>` (for example `bash -s -- --version 0.1.0`), or set `PPS_VERSION`. The default is `latest`.
-
-**Before the first stable release (0.1.0)** the address above returns a 404, because only betas exist so far. Run the installer from the `dev` branch and choose the beta:
-
-```sh
-curl -fsSL https://raw.githubusercontent.com/jmheist/pco-playlist-sync/dev/scripts/install-proxmox.sh | bash -s -- --version beta
-```
+To start on a specific image tag, add `--version <tag>` (for example `bash -s -- --version 0.1.0`), or set `PPS_VERSION`. The command above installs the beta, because there is no stable release yet.
 
 The script then:
 
@@ -89,10 +83,10 @@ Use Proxmox's own backup (Datacenter, Backup) for the container. It covers the a
 
    ```
    PPS_OWNER=jmheist
-   PPS_VERSION=latest
+   PPS_VERSION=beta
    ```
 
-   Before the first stable release (0.1.0), use `PPS_VERSION=beta`.
+   After the first stable release (0.1.0), use `PPS_VERSION=latest`.
 
    To turn off the anonymous daily usage counts for good, add `REPORTING=off` on a line of its own. See [Usage reporting](usage-reporting.md).
 
