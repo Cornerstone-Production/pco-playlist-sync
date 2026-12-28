@@ -15,7 +15,7 @@ Make sure you have:
 
 ## Step 1: Install Docker Desktop
 
-Docker Desktop is an app that runs PCO Playlist Sync in the background. You'll install it once and rarely open it again.
+Docker Desktop is an app that runs Worship Playlist Sync in the background. You'll install it once and rarely open it again.
 
 1. Find out which kind of Mac you have. Click the **Apple menu** (top left of the screen), then **About This Mac**.
    - If it says **Chip** and **Apple** (such as Apple M2), you have **Apple silicon**.

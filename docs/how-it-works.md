@@ -18,7 +18,7 @@ An empty plan never empties a playlist. If next week's plan has no songs yet, th
 
 A setlist or Plans playlist's name can include `{plan-title}` and `{plan-date}` (for a Plans playlist they come from its first plan). For example, `{plan-title} – Event Setlist` becomes "Night of Prayer – Event Setlist", and a setlist is renamed on Spotify each time it moves to a new plan. A plan with no title uses its date, for example "Dec 20". Songbooks cover many plans, so they can't use these.
 
-Each playlist can also have its own Spotify **Description** (up to 300 characters, optional) on the Add and Edit forms. It accepts the same `{plan-title}` and `{plan-date}` placeholders (not for songbooks). Left empty, the playlist gets the default line "Updated automatically from Planning Center by PCO Playlist Sync.". The app writes your description when it creates the playlist and again whenever the filled-in text changes; it doesn't overwrite an edit you make on Spotify until then. Clearing the box only affects new playlists; the text already on Spotify stays.
+Each playlist can also have its own Spotify **Description** (up to 300 characters, optional) on the Add and Edit forms. It accepts the same `{plan-title}` and `{plan-date}` placeholders (not for songbooks). Left empty, the playlist gets the default line "Updated automatically from Planning Center by Worship Playlist Sync.". The app writes your description when it creates the playlist and again whenever the filled-in text changes; it doesn't overwrite an edit you make on Spotify until then. Clearing the box only affects new playlists; the text already on Spotify stays.
 
 ## Skipping plans
 

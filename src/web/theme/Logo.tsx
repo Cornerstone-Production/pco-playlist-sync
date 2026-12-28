@@ -33,5 +33,5 @@ export function BrandLogo({ entry, bg }: { entry: ThemeEntry | null; bg: Hex }) 
 
 /** The name shown beside the logo: the app's own for Default, otherwise the theme's. */
 export function brandName(entry: ThemeEntry | null): string {
-  return !entry || entry.id === 'default' ? 'PCO Playlist Sync' : entry.theme.name;
+  return !entry || entry.id === 'default' ? 'Worship Playlist Sync' : entry.theme.name;
 }

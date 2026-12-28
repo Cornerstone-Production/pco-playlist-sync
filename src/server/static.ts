@@ -100,7 +100,7 @@ const RECOVERY_PAGE = `<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PCO Playlist Sync: recovery mode</title>
+<title>Worship Playlist Sync: recovery mode</title>
 <style>
   body { font: 16px/1.5 system-ui, sans-serif; max-width: 40rem; margin: 3rem auto; padding: 0 1rem; color: #1d1d1f; }
   code { background: #f2f2f2; padding: 0.1rem 0.3rem; border-radius: 4px; }
@@ -109,7 +109,7 @@ const RECOVERY_PAGE = `<!doctype html>
 </head>
 <body>
 <h1>This database belongs to a newer version</h1>
-<p>The data was last used by a newer version of PCO Playlist Sync that changed it in a way this version cannot
+<p>The data was last used by a newer version of Worship Playlist Sync that changed it in a way this version cannot
 read. Your data has not been migrated or downgraded; this version only reads it (signing in below records a
 session).</p>
 <p>Either start the newer version again, or restore the backup taken before that upgrade. Restoring loses any

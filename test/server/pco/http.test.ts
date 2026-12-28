@@ -115,7 +115,7 @@ describe('createPcoHttp', () => {
     await createPcoHttp(creds).get('/services/v2/x');
     expect(seen).toEqual([{ version: '2018-11-01', agent: PCO_USER_AGENT }]);
     expect(PCO_API_VERSION).toBe('2018-11-01');
-    expect(PCO_USER_AGENT).toMatch(/^PCO Playlist Sync \(https:\/\/github\.com\//);
+    expect(PCO_USER_AGENT).toMatch(/^Worship Playlist Sync \(https:\/\/github\.com\//);
   });
 
   it('400 unsupported_version_error throws PcoVersionUnsupportedError (a PcoHttpError, not an auth error)', async () => {
@@ -129,7 +129,7 @@ describe('createPcoHttp', () => {
     expect(err).toBeInstanceOf(PcoHttpError);
     expect(err).not.toBeInstanceOf(PcoAuthError);
     expect(err.message).toContain('2018-11-01');
-    expect(err.message).toContain('Update PCO Playlist Sync');
+    expect(err.message).toContain('Update Worship Playlist Sync');
   });
 
   it('any other 400 stays a plain PcoHttpError, even with an unreadable body', async () => {

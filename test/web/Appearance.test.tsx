@@ -96,7 +96,7 @@ describe('Appearance', () => {
     await screen.findByRole('heading', { name: 'Youth Night' });
     await userEvent.upload(screen.getByLabelText('Import a theme file…'), new File(['nope'], 'x.json', { type: 'application/json' }));
     expect(
-      await screen.findByText('This file isn’t a theme this app can read. Choose a file exported from PCO Playlist Sync.'),
+      await screen.findByText('This file isn’t a theme this app can read. Choose a file exported from Worship Playlist Sync.'),
     ).toBeInTheDocument();
     expect(calls.some((c) => c.path === '/api/themes/import')).toBe(false);
   });

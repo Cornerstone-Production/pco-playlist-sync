@@ -1,6 +1,6 @@
 # Set up Planning Center
 
-PCO Playlist Sync reads your plans from Planning Center with a **Personal Access Token**. You create the token once and paste it into the setup wizard.
+Worship Playlist Sync reads your plans from Planning Center with a **Personal Access Token**. You create the token once and paste it into the setup wizard.
 
 > **The app only reads.** It never creates, edits or deletes anything in Planning Center. It uses read requests only, and the code and tests are built to make a write impossible. You can create the token from a regular account without worrying that the app will change your plans.
 

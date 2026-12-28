@@ -1,6 +1,6 @@
 # Usage reporting
 
-Once a day, PCO Playlist Sync sends a small report of **anonymous counts** to a service run by the app's developer. It helps him see whether anyone else uses the app, which versions are in use, and where people run into trouble, such as songs that never match. It is on by default, and you can turn it off at any time.
+Once a day, Worship Playlist Sync sends a small report of **anonymous counts** to a service run by the app's developer. It helps him see whether anyone else uses the app, which versions are in use, and where people run into trouble, such as songs that never match. It is on by default, and you can turn it off at any time.
 
 ## What is sent
 

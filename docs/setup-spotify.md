@@ -1,6 +1,6 @@
 # Set up Spotify
 
-PCO Playlist Sync writes to Spotify through a small developer app that you create in your own Spotify account. This takes about ten minutes. You only do it once.
+Worship Playlist Sync writes to Spotify through a small developer app that you create in your own Spotify account. This takes about ten minutes. You only do it once.
 
 ## Before you start
 

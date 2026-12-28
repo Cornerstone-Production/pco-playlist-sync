@@ -8,7 +8,7 @@ import { SpotifyUnavailableError } from './auth.js';
 export const PREMIUM_REQUIRED = true;
 
 /** Spotify's apps render a missing description as "null", so every playlist we manage gets this one. */
-export const PLAYLIST_DESCRIPTION = 'Updated automatically from Planning Center by PCO Playlist Sync.';
+export const PLAYLIST_DESCRIPTION = 'Updated automatically from Planning Center by Worship Playlist Sync.';
 
 /** Confirmed current (non-removed) endpoints, relative to the API base. */
 const PATHS = {

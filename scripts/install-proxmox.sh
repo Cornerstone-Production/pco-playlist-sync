@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Creates a small unprivileged Debian 12 LXC on a Proxmox VE host, installs Docker inside it from Docker's
-# official apt repository, and starts PCO Playlist Sync. Run as root on the Proxmox host.
+# official apt repository, and starts Worship Playlist Sync. Run as root on the Proxmox host.
 # Nothing existing is modified or removed: it refuses if the container ID is already used.
 #
 # Usage: install-proxmox.sh [--version <tag>]
@@ -207,7 +207,7 @@ fi
 
 cat <<INFO
 
-PCO Playlist Sync is running in container ${CTID}.
+Worship Playlist Sync is running in container ${CTID}.
 Open: http://${IP}:8888
 
 Note: Spotify only accepts http://127.0.0.1 redirects, or https with a real host name. See the Proxmox install

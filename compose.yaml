@@ -1,4 +1,4 @@
-# PCO Playlist Sync. Start: `docker compose up -d`. Upgrade: `docker compose pull && docker compose up -d`.
+# Worship Playlist Sync. Start: `docker compose up -d`. Upgrade: `docker compose pull && docker compose up -d`.
 # Roll back: set PPS_VERSION in .env to the previous tag, then `docker compose up -d`.
 # The image comes from ghcr.io/jmheist. To use an image from another account, set PPS_OWNER in .env.
 services:

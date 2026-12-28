@@ -12,7 +12,7 @@ export const PCO_TOKEN_PAGE_URL = `${DEFAULT_PCO_BASE_URL}/oauth/applications`;
  */
 export const PCO_API_VERSION = '2018-11-01';
 /** Planning Center requires a User-Agent that identifies the application. */
-export const PCO_USER_AGENT = 'PCO Playlist Sync (https://github.com/jmheist/pco-playlist-sync)';
+export const PCO_USER_AGENT = 'Worship Playlist Sync (https://github.com/jmheist/pco-playlist-sync)';
 const MAX_RETRIES = 3;
 const DEFAULT_RETRY_SECONDS = 1;
 const MAX_RETRY_SECONDS = 60;
@@ -61,7 +61,7 @@ export class PcoAuthError extends PcoHttpError {
 export class PcoVersionUnsupportedError extends PcoHttpError {
   constructor(path: string) {
     super(
-      `Planning Center no longer supports API version ${PCO_API_VERSION} (used for ${path}). Update PCO Playlist Sync to the newest release.`,
+      `Planning Center no longer supports API version ${PCO_API_VERSION} (used for ${path}). Update Worship Playlist Sync to the newest release.`,
       400,
     );
     this.name = 'PcoVersionUnsupportedError';
