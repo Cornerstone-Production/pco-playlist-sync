@@ -14,8 +14,9 @@ import { USAGE_DOCS_URL } from '../components/Footer';
 import { CopyText } from '../components/CopyText';
 import { Tabs } from '../components/Tabs';
 import { SkipWordsField } from '../components/SkipWordsField';
+import { VersionAndUpdates } from '../components/VersionAndUpdates';
 import { PasswordFields, passwordProblem } from '../components/PasswordFields';
-import { formatDate, formatDateTime, httpUrl } from '../format';
+import { formatDate, formatDateTime } from '../format';
 
 type Editable = 'syncIntervalMinutes' | 'matchThreshold' | 'closeCallMargin' | 'logRetentionDays' | 'updateChannel';
 type Form = Record<Editable, string> & { skipWords: string[] };
@@ -580,40 +581,6 @@ function UsageReporting() {
   );
 }
 
-function Version() {
-  const updates = useQuery({ queryKey: ['updates'], queryFn: api.updates });
-  if (updates.isPending) return <p className="muted">Checking for updates…</p>;
-  if (updates.isError) return <p className="muted">Couldn’t check for updates right now.</p>;
-  const { current, channel, update } = updates.data;
-  const notes = httpUrl(update?.notesUrl);
-  return (
-    <>
-      <dl className="facts">
-        <div>
-          <dt>Version</dt>
-          <dd>{current}</dd>
-        </div>
-        <div>
-          <dt>Channel</dt>
-          <dd>{channel === 'beta' ? 'Beta' : 'Stable'}</dd>
-        </div>
-      </dl>
-      {update?.newer ? (
-        <p className="note">
-          Version {update.latest} is available.{' '}
-          {notes && (
-            <a href={notes} target="_blank" rel="noopener noreferrer">
-              Release notes
-            </a>
-          )}
-        </p>
-      ) : (
-        <p className="muted">You’re on the latest version.</p>
-      )}
-    </>
-  );
-}
-
 /** Change your own password. The server keeps this session and signs you out everywhere else. */
 function ChangePassword() {
   const id = useId();
@@ -749,7 +716,7 @@ export function Settings() {
                   <UsageReporting />
                   <section className="settings-group">
                     <h2>Version and updates</h2>
-                    <Version />
+                    <VersionAndUpdates />
                   </section>
                 </>
               );

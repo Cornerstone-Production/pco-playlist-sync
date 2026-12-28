@@ -20,7 +20,10 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: shellcheck
-        run: shellcheck scripts/*.sh scripts/ci/*.sh
+        run: |
+          shellcheck scripts/*.sh scripts/ci/*.sh
+          # The update helper lives inside the Mac installer.
+          awk '/^UPDATER$/{p=0} p; /<<.UPDATER./{p=1}' scripts/install-mac.sh | shellcheck -
       - name: hadolint
         uses: hadolint/hadolint-action@v3.1.0
         with:

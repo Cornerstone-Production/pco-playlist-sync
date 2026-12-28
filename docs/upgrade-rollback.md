@@ -17,9 +17,11 @@ The version is set by `PPS_VERSION` in `.env`. If the line is missing, it is `la
 
 Stable releases are published as `X.Y.Z`, `X.Y`, `X` and `latest`. Betas are published as `X.Y.Z-beta.N` and `beta`. Use stable for the machine your team depends on. Betas appear every time new work is merged for testing and can have rough edges.
 
-The **Settings** page also has an **update channel** setting, stable or beta, on the **Sync** tab. It only decides which kind of release the app tells you about. The app checks GitHub once a day and shows a notice. It never updates itself.
+The **Settings** page also has an **update channel** setting, stable or beta, on the **Sync** tab. It only decides which kind of release the app tells you about. An install that runs a beta follows betas until you choose otherwise. The app checks GitHub once a day and shows a notice. It never updates itself unless you turn on overnight updates.
 
 ## Upgrade
+
+On a Mac, use **Settings → Backups and version → Update now** ([more](install-mac.md#update-the-app)). Everywhere else, or if you prefer the command line:
 
 1. Read the release notes for the new version on the project's GitHub Releases page.
 2. Run:

@@ -11,6 +11,8 @@ import { localDay } from '../planning/setlist.js';
 import { SETTING_SCHEMAS, type SettingKey, type SettingsMap } from '../settings/settings.js';
 import { syncAll } from '../sync/runner.js';
 import { checkForUpdate } from '../updates/check.js';
+import { createUpdateInstaller, requestUpdate } from '../updates/install.js';
+import { isUpdateActive } from '../../shared/updates.js';
 import { backupTmpDir, MAX_BACKUP_UPLOAD_BYTES, receiveBackupUpload, registerUploadParser } from './backupFile.js';
 import type { RouteCtx } from './context.js';
 import { ApiError } from './errors.js';
@@ -24,6 +26,7 @@ const EDITABLE = [
   'logRetentionDays',
   'orgTimeZone',
   'updateChannel',
+  'autoUpdate',
   'skipWords',
 ] as const satisfies readonly SettingKey[];
 
@@ -105,13 +108,28 @@ export function registerSettingsRoutes(app: FastifyInstance, ctx: RouteCtx): voi
 
   // ---- Update check ----
 
-  app.get('/api/updates', { preHandler: requireUser }, async () => {
-    const channel = settings.get('updateChannel');
-    const info = await checkForUpdate(ctx.version, channel, s.fetch, {
+  const installer = createUpdateInstaller({ dataDir: ctx.config.dataDir, version: ctx.version, now: () => s.now() });
+  const check = () =>
+    checkForUpdate(ctx.version, settings.get('updateChannel'), s.fetch, {
       now: () => s.now(),
       ...(s.updateRepo ? { repo: s.updateRepo } : {}),
     });
-    return { current: ctx.version, channel, update: info };
+
+  app.get('/api/updates', { preHandler: requireUser }, async () => {
+    const update = await check();
+    return { current: ctx.version, channel: settings.get('updateChannel'), update, helper: installer.helper(), job: installer.job() };
+  });
+
+  /** Asks the host helper to install the newest version. Answers at once; the page follows GET /api/updates. */
+  app.post('/api/updates/install', { preHandler: requireUser }, async (req, reply) => {
+    if (installer.helper() !== 'ready') throw new ApiError(409, 'update_helper_missing', 'This install cannot update itself');
+    const update = await check();
+    if (!update?.newer) throw new ApiError(409, 'no_update', 'There is no newer version');
+    // After the await: nothing below yields, so two requests cannot both get through.
+    if (s.restarting) throw new ApiError(409, 'restart_in_progress', 'The app is restarting');
+    if (isUpdateActive(installer.job())) throw new ApiError(409, 'update_in_progress', 'An update is already in progress');
+    requestUpdate(db, installer, { target: update.latest, auto: false }, req.actor!);
+    return reply.code(202).send({ job: installer.job() });
   });
 }
 

@@ -16,7 +16,8 @@ import { createSettings } from './settings/settings.js';
 import { syncAll, syncIdle, type SyncCtx } from './sync/runner.js';
 import { startScheduler, type Scheduler, type SchedulerOptions } from './sync/scheduler.js';
 import { loadTls } from './tls.js';
-import { repoFromPackage } from './updates/check.js';
+import { checkForUpdate, parseSemver, repoFromPackage } from './updates/check.js';
+import { createUpdateInstaller, startAutoUpdater } from './updates/install.js';
 
 interface PackageJson {
   version: string;
@@ -92,6 +93,7 @@ export async function startServer(config: Config, opts: StartOptions = {}): Prom
 
   let scheduler: Scheduler | null = null;
   let reporter: ReturnType<typeof startReporter> | null = null;
+  let autoUpdater: ReturnType<typeof startAutoUpdater> | null = null;
   let initialTimer: ReturnType<typeof setTimeout> | undefined;
   let app: FastifyInstance | undefined;
   try {
@@ -112,6 +114,8 @@ export async function startServer(config: Config, opts: StartOptions = {}): Prom
       onChange: (k) => {
         if (k === 'syncIntervalMinutes') scheduler?.reschedule();
       },
+      // Someone who installed a beta wants to hear about the next one, until they choose otherwise.
+      defaults: parseSemver(version)?.pre.length ? { updateChannel: 'beta' } : {},
     });
     const updateRepo = repoFromPackage(pkg);
     const services = createAppServices({
@@ -167,9 +171,22 @@ export async function startServer(config: Config, opts: StartOptions = {}): Prom
         log: { debug: (msg, meta) => log.debug(meta ?? {}, msg) },
       });
       const rep = reporter;
+      autoUpdater = startAutoUpdater({
+        db,
+        settings,
+        installer: createUpdateInstaller({ dataDir: config.dataDir, version, now: services.now }),
+        check: () =>
+          checkForUpdate(version, settings.get('updateChannel'), services.fetch, { now: services.now, ...(updateRepo ? { repo: updateRepo } : {}) }),
+        idle: opts.syncIdle ?? syncIdle,
+        restarting: () => services.restarting,
+        now: services.now,
+        onError: (err) => log.error({ err }, 'Overnight update check failed'),
+      });
+      const auto = autoUpdater;
       services.beforeRestart.push(() => {
         sched.stop();
         rep.stop();
+        auto.stop();
         if (initialTimer) clearTimeout(initialTimer);
       });
       initialTimer = setTimeout(() => {
@@ -184,6 +201,7 @@ export async function startServer(config: Config, opts: StartOptions = {}): Prom
       (closing ??= (async () => {
         scheduler?.stop();
         reporter?.stop();
+        autoUpdater?.stop();
         if (initialTimer) clearTimeout(initialTimer);
         const waitMs = opts.shutdownSyncWaitMs ?? DEFAULT_SHUTDOWN_SYNC_WAIT_MS;
         let timer: NodeJS.Timeout | undefined;
@@ -204,6 +222,7 @@ export async function startServer(config: Config, opts: StartOptions = {}): Prom
   } catch (e) {
     scheduler?.stop();
     reporter?.stop();
+    autoUpdater?.stop();
     if (initialTimer) clearTimeout(initialTimer);
     await app?.close().catch(() => undefined);
     if (db.$client.open) db.$client.close();

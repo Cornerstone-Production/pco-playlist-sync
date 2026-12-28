@@ -45,6 +45,8 @@ You'll paste one line into **Terminal**, an app that's already on your Mac.
 
 **It worked when** you see **Ready.** and your web browser opens a page called **Set up**. You can close Terminal now.
 
+Your Mac may show a message that a **background item was added**. That's the small helper that lets the app update itself. Leave it on.
+
 If the browser doesn't open by itself, go to <http://127.0.0.1:8888>. **Bookmark that address.** It's how you open the app from now on, and it works only on this Mac.
 
 *What did that line do? It downloaded the app and put its files in a folder named `pco-playlist-sync` in your home folder. This is a beta, an early version, because the first finished release isn't out yet.*
@@ -86,7 +88,15 @@ After a restart or a power cut, **someone needs to log in to the Mac**. Docker a
 
 ## Update the app
 
-The app tells you when a new version is out. To update, open Terminal as you did in Step 2, paste this line, and press **Return**:
+When a new version is out, the app shows it under **Settings → Backups and version**. Click **Update now**, then **Yes, update**. The app is unavailable for a few minutes, then the page comes back on the new version. You can do this from any computer that can open the app.
+
+If the new version doesn't start, the app goes back to the one you had.
+
+To have it done for you, turn on **Update automatically overnight** in the same place. It runs between 2 and 4 AM, never the night before a Sunday, and only if the Mac is awake.
+
+**No Update button?** You installed the app before it had one. Do [Step 2](#step-2-install-the-app) again to add it. Nothing is erased.
+
+**If the button doesn't work,** open Terminal as you did in Step 2, paste this line, and press **Return**:
 
 ```sh
 cd ~/pco-playlist-sync && docker compose pull && docker compose up -d
@@ -125,6 +135,7 @@ Options (add them after `bash -s --` when you pipe from curl, or run the downloa
 | `--dir <folder>` | Install into this folder instead of `~/pco-playlist-sync`. |
 | `--port <number>` | Publish the app on this port instead of 8888. The installer writes `PPS_PORT=<number>` into `.env` (you can edit that line later) and sets `PUBLIC_URL` to `http://127.0.0.1:<number>`. That only affects invite links. It does not change the Spotify redirect (see below). |
 | `--version <tag>` | Run this image tag instead of `latest`: `beta`, or a version such as `0.1.0`. The installer writes it into `.env` as `PPS_VERSION` (see [Upgrade, roll back and recover](upgrade-rollback.md)). Setting `PPS_VERSION` in the environment does the same. |
+| `--no-updater` | Leave out the update helper, or remove it from an existing install. The app then has no **Update now** button. |
 | `--help` | Show the usage line. |
 
 For example, to install on port 9000:
@@ -170,6 +181,10 @@ If the port is already in use, the installer stops with a message before changin
 | Settings for Docker | `~/pco-playlist-sync/compose.yaml` and `.env` |
 | All app data | `~/pco-playlist-sync/data` (database, `secret.key`, `backups`) |
 
+### The update helper
+
+`updater.sh` in the install folder does the updating. macOS starts it (a launchd agent in `~/Library/LaunchAgents`) when the app asks, when you log in, and every hour. It can only update this install: it doesn't read anything the app sends, only that an update was asked for. If it's interrupted, for example by a restart, it finishes the next time it runs. Its log is `updater.log` in the same folder.
+
 ### Stop, start and watch the log
 
 ```sh
@@ -200,6 +215,8 @@ The app makes a database backup before every upgrade (in `data/backups`). To kee
 
 ```sh
 cd ~/pco-playlist-sync && docker compose down
+launchctl bootout gui/$(id -u)/io.github.jmheist.worship-playlist-sync.updater
+rm ~/Library/LaunchAgents/io.github.jmheist.worship-playlist-sync.updater.plist
 ```
 
-This removes the container. Your data stays in `~/pco-playlist-sync/data` until you delete that folder.
+This removes the container and the update helper. Your data stays in `~/pco-playlist-sync/data` until you delete that folder.

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { FastifyInstance } from 'fastify';
-import { writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { queryAudit } from '../../../src/server/audit/audit.js';
 import type { Db } from '../../../src/server/db/client.js';
@@ -44,6 +44,7 @@ describe('settings', () => {
       logRetentionDays: 365,
       orgTimeZone: expect.any(String),
       updateChannel: 'stable',
+      autoUpdate: false,
       skipWords: [],
       setupComplete: false,
     });
@@ -188,10 +189,54 @@ describe('GET /api/updates', () => {
     cookie = await setupOwner(app);
     const res = await req('GET', '/api/updates');
     expect(res.statusCode).toBe(200);
-    expect(res.json()).toEqual({ current: '0.1.0', channel: 'stable', update: null });
+    expect(res.json()).toEqual({ current: '0.1.0', channel: 'stable', update: null, helper: 'missing', job: null });
     expect(f).toHaveBeenCalledTimes(1);
     expect(String(f.mock.calls[0]![0])).toBe('https://api.github.com/repos/jmheist/pco-playlist-sync/releases?per_page=50');
     expect((await app.inject({ method: 'GET', url: '/api/updates' })).statusCode).toBe(401);
+  });
+});
+
+describe('POST /api/updates/install', () => {
+  const NEWER = [{ tag_name: 'v0.2.0', html_url: 'https://github.com/x/y/releases/tag/v0.2.0' }];
+  const start = async (releases: object[], tag: string | null) => {
+    const built = await buildRouteTestApp({ fetch: vi.fn<typeof fetch>(async () => Response.json(releases)), version: '0.1.0' });
+    ({ app, db } = built);
+    cookie = await setupOwner(app);
+    if (tag) {
+      mkdirSync(join(built.dataDir, 'update-status'), { recursive: true });
+      writeFileSync(join(built.dataDir, 'update-status', 'helper.json'), JSON.stringify({ helper: 1, at: built.clock.now.getTime() / 1000, tag }));
+    }
+    return built;
+  };
+
+  it('leaves a request for the helper, once, and records who asked', async () => {
+    const { dataDir } = await start(NEWER, 'latest');
+    expect((await req('GET', '/api/updates')).json()).toMatchObject({ helper: 'ready', job: null });
+    const both = await Promise.all([req('POST', '/api/updates/install'), req('POST', '/api/updates/install')]);
+    expect(both.map((r) => r.statusCode).sort()).toEqual([202, 409]);
+    expect(both.find((r) => r.statusCode === 409)!.json().code).toBe('update_in_progress');
+    expect(existsSync(join(dataDir, 'update', 'request'))).toBe(true);
+    expect((await req('GET', '/api/updates')).json().job).toEqual({ state: 'waiting', from: '0.1.0', target: '0.2.0' });
+    const rows = queryAudit(db, { limit: 50 }).items.filter((e) => e.action === 'update.requested');
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ targetId: '0.2.0', after: { auto: false } });
+  });
+
+  it.each([
+    ['there is no helper', NEWER, null, 'update_helper_missing'],
+    ['the install is pinned', NEWER, '0.1.0', 'update_helper_missing'],
+    ['nothing is newer', [], 'latest', 'no_update'],
+  ] as const)('refuses when %s', async (_n, releases, tag, code) => {
+    const { dataDir } = await start([...releases], tag);
+    const res = await req('POST', '/api/updates/install');
+    expect(res.statusCode).toBe(409);
+    expect(res.json().code).toBe(code);
+    expect(existsSync(join(dataDir, 'update'))).toBe(false);
+  });
+
+  it('needs a signed-in user', async () => {
+    await start(NEWER, 'latest');
+    expect((await app.inject({ method: 'POST', url: '/api/updates/install' })).statusCode).toBe(401);
   });
 });
 

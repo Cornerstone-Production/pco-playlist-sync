@@ -27,6 +27,7 @@ const settings = {
   logRetentionDays: 365,
   orgTimeZone: 'UTC',
   updateChannel: 'stable',
+  autoUpdate: false,
   setupComplete: true,
   skipWords: [],
 };

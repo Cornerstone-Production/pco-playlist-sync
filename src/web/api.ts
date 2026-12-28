@@ -1,6 +1,7 @@
 // Typed wrappers for the app's own JSON API. Same-origin only; every write sends a JSON body.
 import type { AttentionReason, MappingState, PlanRef, PlanSong, PlaylistType, ReviewReason, SpotifyTrack, SyncedSong, WaitingPlanRef } from '../shared/types';
 import type { ReportV1 } from '../shared/report';
+import type { UpdateHelperState, UpdateJob } from '../shared/updates';
 import type { ThemeData, ThemeEntry } from '../shared/theme/model';
 export type { ThemeData, ThemeEntry };
 
@@ -246,6 +247,7 @@ export interface Settings {
   logRetentionDays: number;
   orgTimeZone: string;
   updateChannel: 'stable' | 'beta';
+  autoUpdate: boolean;
   /** Skip plans whose title contains any of these, in every setlist and songbook. */
   skipWords: string[];
   setupComplete: boolean;
@@ -269,6 +271,8 @@ export interface UpdateCheck {
   current: string;
   channel: 'stable' | 'beta';
   update: { latest: string; newer: boolean; notesUrl: string } | null;
+  helper: UpdateHelperState;
+  job: UpdateJob | null;
 }
 
 /** An API answer other than 2xx: `code` is the server's stable error code. */
@@ -451,6 +455,7 @@ export const api = {
   restoreBackup: (file: string) =>
     request<{ restoring: string; restarting: true }>('POST', `/api/backups/${enc(file)}/restore`, { confirm: true }),
   updates: () => get<UpdateCheck>('/api/updates'),
+  installUpdate: () => request<{ job: UpdateJob | null }>('POST', '/api/updates/install'),
 };
 
 /** Friendly text for the server's error codes. */
@@ -499,6 +504,9 @@ const MESSAGES: Record<string, string> = {
   restore_failed: 'The restore couldn’t start. Check the logs and try again.',
   track_not_found: 'That Spotify track wasn’t found.',
   too_many_themes: 'You have 20 themes, the most allowed. Delete one to add another.',
+  update_helper_missing: 'This install can’t update itself. Use the Terminal line instead.',
+  no_update: 'You’re already on the latest version.',
+  update_in_progress: 'An update is already in progress.',
   invalid_theme_file: 'This file isn’t a theme this app can read. Choose a file exported from Worship Playlist Sync.',
   builtin_theme_readonly: 'Built-in themes can’t be changed. Create a theme instead.',
   unknown_theme: 'That theme no longer exists. Reload the page.',

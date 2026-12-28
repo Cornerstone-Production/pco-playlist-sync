@@ -20,6 +20,7 @@ const settings = {
   logRetentionDays: 365,
   orgTimeZone: 'America/Chicago',
   updateChannel: 'stable',
+  autoUpdate: false,
   skipWords: ['Wedding'],
   setupComplete: true,
 };
@@ -47,7 +48,7 @@ function base(extra: Record<string, unknown> = {}, me: typeof owner | typeof adm
     },
     'GET /api/api-keys': [],
     'GET /api/backups': backups,
-    'GET /api/updates': { current: '1.2.0', channel: 'stable', update: null },
+    'GET /api/updates': { current: '1.2.0', channel: 'stable', update: null, helper: 'missing', job: null },
     'GET /api/themes': { activeId: 'default', themes: BUILTIN_THEMES },
     'GET /api/theme': BUILTIN_THEMES[0]!,
     'GET /api/users': [{ ...me, createdAt: '2026-12-01T00:00:00.000Z', lastLoginAt: null }],
@@ -321,7 +322,7 @@ describe('Settings', () => {
 
   it('shows the version and an available update on the Backups and version tab', async () => {
     base({
-      'GET /api/updates': { current: '1.2.0', channel: 'stable', update: { latest: '1.3.0', newer: true, notesUrl: 'https://github.com/x/y/releases/tag/v1.3.0' } },
+      'GET /api/updates': { current: '1.2.0', channel: 'stable', update: { latest: '1.3.0', newer: true, notesUrl: 'https://github.com/x/y/releases/tag/v1.3.0' }, helper: 'missing', job: null },
     });
     renderWithProviders(<Settings />, { route: '/settings?tab=backups' });
     expect(await screen.findByText(/1\.3\.0 is available/)).toBeInTheDocument();
