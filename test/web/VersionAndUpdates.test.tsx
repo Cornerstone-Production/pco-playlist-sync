@@ -10,7 +10,7 @@ vi.mock('../../src/web/reload', () => ({ reloadPage: vi.fn() }));
 
 const NEWER = { latest: '0.2.0', newer: true, notesUrl: 'https://github.com/x/y/releases/tag/v0.2.0' };
 const job = (state: UpdateJobState) => ({ state, from: '0.1.0', target: '0.2.0' });
-const check = (over: object = {}) => ({ current: '0.1.0', channel: 'stable', update: NEWER, helper: 'ready', job: null, ...over });
+const check = (over: object = {}) => ({ current: '0.1.0', channel: 'stable', update: NEWER, checkedAt: '2026-12-28T20:00:00.000Z', helper: 'ready', job: null, ...over });
 
 describe('VersionAndUpdates', () => {
   beforeEach(() => void vi.mocked(reloadPage).mockClear());
@@ -82,6 +82,23 @@ describe('VersionAndUpdates', () => {
     show(check({ update: { ...NEWER, newer: false } }));
     expect(await screen.findByText('You’re on the latest version.')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Update now' })).not.toBeInTheDocument();
+  });
+
+  it('checks right away when asked, and offers what it finds', async () => {
+    const same = { ...NEWER, latest: '0.1.0', newer: false };
+    const calls = show(check({ update: same }), { 'POST /api/updates/check': check() });
+    expect(await screen.findByText(/^Last checked .*2026/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Check for updates' }));
+    expect(await screen.findByRole('button', { name: 'Update now' })).toBeInTheDocument();
+    expect(calls.filter((c) => c.method === 'POST').map((c) => c.path)).toEqual(['/api/updates/check']);
+  });
+
+  it('never claims to be up to date when it could not check', async () => {
+    show(check({ update: null, checkedAt: null }), { 'POST /api/updates/check': reply(502, { code: 'update_check_failed', error: 'x' }) });
+    expect(await screen.findByText('Couldn’t check for updates.')).toBeInTheDocument();
+    expect(screen.queryByText(/latest version/)).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Check for updates' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Couldn’t reach GitHub');
   });
 
   it('switches overnight updates on', async () => {

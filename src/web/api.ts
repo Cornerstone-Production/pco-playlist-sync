@@ -271,6 +271,8 @@ export interface UpdateCheck {
   current: string;
   channel: 'stable' | 'beta';
   update: { latest: string; newer: boolean; notesUrl: string } | null;
+  /** When GitHub last answered; null if it couldn't be reached. */
+  checkedAt: string | null;
   helper: UpdateHelperState;
   job: UpdateJob | null;
 }
@@ -455,12 +457,14 @@ export const api = {
   restoreBackup: (file: string) =>
     request<{ restoring: string; restarting: true }>('POST', `/api/backups/${enc(file)}/restore`, { confirm: true }),
   updates: () => get<UpdateCheck>('/api/updates'),
+  checkUpdates: () => request<UpdateCheck>('POST', '/api/updates/check'),
   installUpdate: () => request<{ job: UpdateJob | null }>('POST', '/api/updates/install'),
 };
 
 /** Friendly text for the server's error codes. */
 const MESSAGES: Record<string, string> = {
   network_error: 'Couldn’t reach the app. Check the connection and try again.',
+  update_check_failed: 'Couldn’t reach GitHub to check. Make sure the computer running the app is online, then try again.',
   unauthorized: 'Your session has ended. Sign in again.',
   invalid_credentials: 'Email or password is incorrect.',
   forbidden: 'Only the owner can do that.',

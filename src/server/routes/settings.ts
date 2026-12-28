@@ -10,7 +10,7 @@ import { SCHEMA_VERSION } from '../db/migrate.js';
 import { localDay } from '../planning/setlist.js';
 import { SETTING_SCHEMAS, type SettingKey, type SettingsMap } from '../settings/settings.js';
 import { syncAll } from '../sync/runner.js';
-import { checkForUpdate } from '../updates/check.js';
+import { checkForUpdate, updateCheckedAt } from '../updates/check.js';
 import { createUpdateInstaller, requestUpdate } from '../updates/install.js';
 import { isUpdateActive } from '../../shared/updates.js';
 import { backupTmpDir, MAX_BACKUP_UPLOAD_BYTES, receiveBackupUpload, registerUploadParser } from './backupFile.js';
@@ -109,15 +109,29 @@ export function registerSettingsRoutes(app: FastifyInstance, ctx: RouteCtx): voi
   // ---- Update check ----
 
   const installer = createUpdateInstaller({ dataDir: ctx.config.dataDir, version: ctx.version, now: () => s.now() });
-  const check = () =>
+  const check = (fresh = false) =>
     checkForUpdate(ctx.version, settings.get('updateChannel'), s.fetch, {
       now: () => s.now(),
+      fresh,
       ...(s.updateRepo ? { repo: s.updateRepo } : {}),
     });
 
-  app.get('/api/updates', { preHandler: requireUser }, async () => {
-    const update = await check();
-    return { current: ctx.version, channel: settings.get('updateChannel'), update, helper: installer.helper(), job: installer.job() };
+  const updates = async (fresh = false) => {
+    const update = await check(fresh);
+    const channel = settings.get('updateChannel');
+    const checkedAt = updateCheckedAt(channel, s.updateRepo ?? undefined)?.toISOString() ?? null;
+    return { current: ctx.version, channel, update, checkedAt, helper: installer.helper(), job: installer.job() };
+  };
+
+  app.get('/api/updates', { preHandler: requireUser }, async () => updates());
+
+  /** Asks GitHub right now instead of using the day's saved answer. */
+  app.post('/api/updates/check', { preHandler: requireUser }, async () => {
+    try {
+      return await updates(true);
+    } catch {
+      throw new ApiError(502, 'update_check_failed', 'Could not reach GitHub');
+    }
   });
 
   /** Asks the host helper to install the newest version. Answers at once; the page follows GET /api/updates. */
