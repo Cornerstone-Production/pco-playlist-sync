@@ -17,6 +17,20 @@ test('playlist card: Songs opens its own page and back, and the trash icon asks 
   await page.getByRole('link', { name: 'Back to Playlists' }).click();
   await expect(page).toHaveURL(/\/#mapping-/);
 
+  await card.getByRole('button', { name: `Share ${E2E.setlistName}` }).click();
+  await expect(card.getByText(/open\.spotify\.com\/playlist\//)).toBeVisible();
+  await card.getByRole('button', { name: 'Make it public' }).click();
+  await expect(card.getByText(/This playlist is private/)).toHaveCount(0);
+  const code = await card.getByRole('img', { name: /^QR code/ }).screenshot({ path: test.info().outputPath('qr.png') });
+  expect(code.length).toBeGreaterThan(500);
+  const saved = page.waitForEvent('download');
+  await card.getByRole('button', { name: 'Save QR code' }).click();
+  const file = await saved;
+  expect(file.suggestedFilename()).toMatch(/ QR code\.png$/);
+  await file.saveAs(test.info().outputPath('saved.png'));
+  await card.screenshot({ path: test.info().outputPath('share.png') });
+  await card.getByRole('button', { name: `Share ${E2E.setlistName}` }).click();
+
   await card.getByRole('button', { name: `Delete ${E2E.setlistName}` }).click();
   await expect(card.getByText('Stop syncing and delete this mapping? The playlist stays on Spotify.')).toBeVisible();
   await card.getByRole('button', { name: 'Cancel' }).click();
