@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { BUILTIN_FAVICONS, BUILTIN_LOGOS, faviconFor, logoFor } from '../../../src/web/theme/Logo';
+import { faviconFor, logoFor } from '../../../src/web/theme/Logo';
 import { builtinTheme } from '../../../src/shared/theme/builtins';
+import { STUDIO } from '../../fixtures/theme';
 import type { ThemeEntry } from '../../../src/shared/theme/model';
 
 const base = builtinTheme('default')!;
@@ -29,25 +30,10 @@ describe('logoFor', () => {
   });
 });
 
-describe('the bundled Cornerstone logos', () => {
-  const cornerstone = builtinTheme('cornerstone')!;
-  const logos = BUILTIN_LOGOS.cornerstone!;
-
-  it('are data URLs the boot cache accepts', () => {
-    expect(logos).toBeDefined();
-    for (const u of [logos.light, logos.dark, BUILTIN_FAVICONS.cornerstone!]) {
-      expect(u).toMatch(/^data:image\/svg\+xml;base64,[A-Za-z0-9+/]+={0,2}$/);
-    }
-  });
-
-  it("give the on-dark file on Cornerstone light's black top bar", () => {
-    expect(logoFor(cornerstone, '#0d0d0d')).toBe(logos.dark);
-    expect(logoFor(cornerstone, '#f5f2ec')).toBe(logos.light);
-    expect(logos.dark).not.toBe(logos.light);
-  });
-
-  it('use the gold mark as the browser-tab icon', () => {
-    expect(faviconFor(cornerstone, '#f5f2ec')).toBe(BUILTIN_FAVICONS.cornerstone);
-    expect(faviconFor(base, '#fff')).toBeNull();
+describe('faviconFor', () => {
+  it('uses the logo that suits the page, and nothing for a theme without one', () => {
+    expect(faviconFor(STUDIO, '#ffffff')).toBe(STUDIO.theme.logo.light);
+    expect(faviconFor(STUDIO, '#000000')).toBe(STUDIO.theme.logo.dark);
+    expect(faviconFor(base, '#ffffff')).toBeNull();
   });
 });

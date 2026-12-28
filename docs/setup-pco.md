@@ -16,7 +16,7 @@ PCO Playlist Sync reads your plans from Planning Center with a **Personal Access
 ## Connect it in the app
 
 1. Go back to the app in your browser. In the setup wizard, on the **Planning Center** step, paste the Client ID and the Secret.
-2. Choose **Test and save**. The app checks the token by reading your organization's name. When it works, the wizard moves on to the next step.
+2. Choose **Test and save**. The app checks that it can read your organization's name. When it works, the wizard moves on to the next step.
 3. If the test fails, check that you copied both values without spaces, then try again.
 
 ## Replacing the token

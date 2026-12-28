@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Installs PCO Playlist Sync with Docker Desktop or OrbStack on a Mac. Never uses sudo.
+# Installs PCO Playlist Sync with Docker on a Mac. Never uses sudo.
 # Usage: install-mac.sh [--dir <folder>] [--port <port>] [--version <tag>]
 #   --version  image tag to run: latest (default), beta, or a version such as 0.1.0. PPS_VERSION sets it too.
 set -euo pipefail
@@ -47,9 +47,9 @@ case "$VERSION" in
   '' | *[!A-Za-z0-9._-]*) die "Version must be a tag such as latest, beta or 0.1.0" ;;
 esac
 
-command -v docker >/dev/null 2>&1 || die "Docker was not found. Install OrbStack (https://orbstack.dev) or Docker Desktop, start it, then run this again."
-docker info >/dev/null 2>&1 || die "Docker is installed but not running. Start OrbStack or Docker Desktop and run this again."
-docker compose version >/dev/null 2>&1 || die "The 'docker compose' plugin was not found. Update OrbStack or Docker Desktop."
+command -v docker >/dev/null 2>&1 || die "Docker was not found. Install Docker Desktop (https://docs.docker.com/desktop/setup/install/mac-install/), open it, then run this again."
+docker info >/dev/null 2>&1 || die "Docker is installed but not running. Open Docker from your Applications folder, wait for the whale icon at the top of the screen, then run this again."
+docker compose version >/dev/null 2>&1 || die "The 'docker compose' plugin was not found. Update Docker Desktop."
 
 port_busy() {
   if command -v lsof >/dev/null 2>&1; then
@@ -69,7 +69,7 @@ fi
 
 if [ "$ALREADY" -eq 0 ]; then
   if port_busy "$PORT"; then
-    die "Port ${PORT} is already in use. Stop whatever uses it, or run again with --port <another port>."
+    die "Port ${PORT} is already in use. If the app is already installed, it may be running: open http://127.0.0.1:${PORT} to check. Otherwise restart the Mac, or run again with --port <another port>."
   fi
   mkdir -p "${DIR}/data"
   # Keep in sync with compose.yaml in the repository.
@@ -155,8 +155,10 @@ fi
 cat <<INFO
 
 PCO Playlist Sync is at ${URL}
-Files and data: ${DIR}
+Next: follow the setup steps in your web browser. You can close this window.
 
+For later:
+Files and data: ${DIR}
 Upgrade:   cd ${DIR} && docker compose pull && docker compose up -d
 Roll back: edit ${DIR}/.env, set PPS_VERSION to the previous version tag (for example 1.2.2), then
            cd ${DIR} && docker compose up -d

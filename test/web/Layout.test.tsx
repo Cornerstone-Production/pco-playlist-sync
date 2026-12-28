@@ -1,6 +1,8 @@
 /// <reference types="node" />
 import { readFileSync } from 'node:fs';
 import { screen, waitFor, within } from '@testing-library/react';
+import type { ThemeEntry } from '../../src/shared/theme/model';
+import { STUDIO } from '../fixtures/theme';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { builtinTheme } from '../../src/shared/theme/builtins';
@@ -30,12 +32,12 @@ beforeEach(() => {
   }));
 });
 
-const signedIn = (theme: 'default' | 'cornerstone' = 'default', extra: Record<string, unknown> = {}) =>
+const signedIn = (theme: ThemeEntry = builtinTheme('default')!, extra: Record<string, unknown> = {}) =>
   mockApi({
     'GET /api/setup/status': done,
     'GET /api/auth/me': me,
     'GET /api/review/count': { count: 0 },
-    'GET /api/theme': builtinTheme(theme)!,
+    'GET /api/theme': theme,
     'GET /api/health': { status: 'ok', version: '1.2.3' },
     'GET /api/mappings': [],
     ...extra,
@@ -115,15 +117,15 @@ describe('Footer', () => {
 
 describe('Top bar', () => {
   it('names the app for the Default theme', async () => {
-    signedIn('default');
+    signedIn(builtinTheme('default')!);
     app();
     await waitFor(() => expect(document.querySelector('.topbar .brand-name')).toHaveTextContent('PCO Playlist Sync'));
   });
 
-  it('names the theme for Cornerstone', async () => {
-    signedIn('cornerstone');
+  it('names a custom theme', async () => {
+    signedIn(STUDIO);
     app();
-    await waitFor(() => expect(document.querySelector('.topbar .brand-name')).toHaveTextContent('Cornerstone Worship'));
+    await waitFor(() => expect(document.querySelector('.topbar .brand-name')).toHaveTextContent('Studio Night'));
   });
 
   it('marks the current page in the menu', async () => {
@@ -149,7 +151,7 @@ describe('Top bar focus ring', () => {
 
 describe('Footer: diagnostics link', () => {
   it('prefills the issue body when diagnostics are available', async () => {
-    signedIn('default', { 'GET /api/diagnostics': { text: 'v1 details' } });
+    signedIn(builtinTheme('default')!, { 'GET /api/diagnostics': { text: 'v1 details' } });
     app();
     const link = await screen.findByRole('link', { name: 'Report a problem or suggest an idea' });
     await waitFor(() => expect(link.getAttribute('href')).toContain('issues/new?body='));
@@ -157,7 +159,7 @@ describe('Footer: diagnostics link', () => {
   });
 
   it('keeps the plain link on a 401', async () => {
-    signedIn('default', { 'GET /api/diagnostics': reply(401, { code: 'unauthorized', error: 'x' }) });
+    signedIn(builtinTheme('default')!, { 'GET /api/diagnostics': reply(401, { code: 'unauthorized', error: 'x' }) });
     app();
     const link = await screen.findByRole('link', { name: 'Report a problem or suggest an idea' });
     await new Promise((r) => setTimeout(r, 50));

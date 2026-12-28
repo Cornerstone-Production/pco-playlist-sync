@@ -389,7 +389,7 @@ describe('Settings: tabs', () => {
     base();
     renderWithProviders(<Settings />, { route: '/settings?tab=appearance' });
     const panel = screen.getByRole('tabpanel');
-    expect(await within(panel).findByRole('heading', { name: 'Cornerstone Worship' })).toBeInTheDocument();
+    expect(await within(panel).findByRole('heading', { name: 'Default' })).toBeInTheDocument();
     expect(within(panel).getByRole('heading', { name: 'Theme' })).toBeInTheDocument();
     expect(within(panel).getByRole('button', { name: 'Create a theme' })).toBeInTheDocument();
     expect(within(panel).getByRole('heading', { name: 'Light or dark' })).toBeInTheDocument();
