@@ -36,6 +36,8 @@ export interface UpdateInfo {
 export interface CheckOptions {
   repo?: string;
   now?: () => Date;
+  /** Ask GitHub now instead of using a saved answer, and throw if it can't be reached. */
+  fresh?: boolean;
 }
 
 // ---- semver (2.0.0 precedence; build metadata ignored) ----
@@ -100,6 +102,12 @@ interface Release {
 
 const cache = new Map<string, { at: number; release: Release | null }>();
 
+/** When GitHub last answered for this channel, or null if it hasn't since the app started. */
+export function updateCheckedAt(channel: UpdateChannel, repo: string = REPO): Date | null {
+  const hit = cache.get(`${repo}|${channel}`);
+  return hit ? new Date(hit.at) : null;
+}
+
 /** Test seam: forget cached release lookups. */
 export function clearUpdateCache(): void {
   cache.clear();
@@ -134,7 +142,8 @@ async function latestRelease(repo: string, channel: UpdateChannel, fetchFn: type
 
 /**
  * Latest GitHub release for the channel (stable: releases only; beta: prereleases too) and whether it is newer
- * than `currentVersion`. Lookups are cached for 24 h per repo and channel. Any failure gives null.
+ * than `currentVersion`. Lookups are cached for 24 h per repo and channel unless `fresh`. Any failure gives null, except that `fresh` throws when
+ * GitHub can't be reached; the saved answer is kept.
  */
 export async function checkForUpdate(
   currentVersion: string,
@@ -149,10 +158,11 @@ export async function checkForUpdate(
   const now = (opts.now ?? (() => new Date()))().getTime();
   const key = `${repo}|${channel}`;
   let hit = cache.get(key);
-  if (!hit || now - hit.at >= UPDATE_CACHE_MS) {
+  if (opts.fresh || !hit || now - hit.at >= UPDATE_CACHE_MS) {
     try {
       hit = { at: now, release: await latestRelease(repo, channel, fetchFn) };
-    } catch {
+    } catch (e) {
+      if (opts.fresh) throw e;
       return null; // failures are not cached; the next check tries again
     }
     cache.set(key, hit);

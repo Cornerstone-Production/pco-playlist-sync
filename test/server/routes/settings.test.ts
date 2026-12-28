@@ -189,10 +189,38 @@ describe('GET /api/updates', () => {
     cookie = await setupOwner(app);
     const res = await req('GET', '/api/updates');
     expect(res.statusCode).toBe(200);
-    expect(res.json()).toEqual({ current: '0.1.0', channel: 'stable', update: null, helper: 'missing', job: null });
+    expect(res.json()).toEqual({ current: '0.1.0', channel: 'stable', update: null, checkedAt: expect.any(String), helper: 'missing', job: null });
     expect(f).toHaveBeenCalledTimes(1);
     expect(String(f.mock.calls[0]![0])).toBe('https://api.github.com/repos/jmheist/pco-playlist-sync/releases?per_page=50');
     expect((await app.inject({ method: 'GET', url: '/api/updates' })).statusCode).toBe(401);
+  });
+});
+
+describe('POST /api/updates/check', () => {
+  it('asks GitHub again right away, and keeps the last answer when it can’t be reached', async () => {
+    let latest = '0.1.0';
+    let down = false;
+    const f = vi.fn<typeof fetch>(async () => (down ? new Response('no', { status: 503 }) : Response.json([{ tag_name: `v${latest}` }])));
+    const built = await buildRouteTestApp({ fetch: f, version: '0.1.0' });
+    ({ app } = built);
+    cookie = await setupOwner(app);
+    expect((await req('GET', '/api/updates')).json().update.newer).toBe(false);
+    latest = '0.2.0';
+    built.clock.now = new Date(built.clock.now.getTime() + 60_000);
+    expect((await req('GET', '/api/updates')).json().update.newer).toBe(false); // the day's saved answer
+    const now = await req('POST', '/api/updates/check');
+    expect(now.json()).toMatchObject({ update: { latest: '0.2.0', newer: true }, checkedAt: built.clock.now.toISOString() });
+    down = true;
+    const failed = await req('POST', '/api/updates/check');
+    expect([failed.statusCode, failed.json().code]).toEqual([502, 'update_check_failed']);
+    expect((await req('GET', '/api/updates')).json()).toMatchObject({ update: { latest: '0.2.0' }, checkedAt: built.clock.now.toISOString() });
+    expect((await app.inject({ method: 'POST', url: '/api/updates/check' })).statusCode).toBe(401);
+  });
+
+  it('says it never checked when GitHub has not answered', async () => {
+    ({ app } = await buildRouteTestApp({ fetch: vi.fn<typeof fetch>(async () => new Response('no', { status: 503 })), version: '0.1.0' }));
+    cookie = await setupOwner(app);
+    expect((await req('GET', '/api/updates')).json()).toMatchObject({ update: null, checkedAt: null });
   });
 });
 

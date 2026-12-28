@@ -3,7 +3,7 @@ import { useEffect, useRef } from 'react';
 import { Link } from 'react-router';
 import { isUpdateActive, type UpdateJob } from '../../shared/updates';
 import { api, friendlyError, type UpdateCheck } from '../api';
-import { httpUrl } from '../format';
+import { formatDateTime, httpUrl } from '../format';
 import { reloadPage } from '../reload';
 import { ConfirmAction } from './ConfirmAction';
 import { CopyText } from './CopyText';
@@ -80,6 +80,10 @@ export function VersionAndUpdates() {
     mutationFn: api.installUpdate,
     onSuccess: ({ job }) => qc.setQueryData<UpdateCheck>(['updates'], (old) => old && { ...old, job }),
   });
+  const look = useMutation({
+    mutationFn: api.checkUpdates,
+    onSuccess: (d) => qc.setQueryData(['updates'], d),
+  });
   const auto = useMutation({
     mutationFn: (autoUpdate: boolean) => api.updateSettings({ autoUpdate }),
     onSuccess: (s) => qc.setQueryData(['settings'], s),
@@ -96,7 +100,7 @@ export function VersionAndUpdates() {
   }, [data, active]);
 
   if (!data) return <p className="muted">{updates.isError ? 'Couldn’t check for updates right now.' : 'Checking for updates…'}</p>;
-  const { current, channel, update, helper, job } = data;
+  const { current, channel, update, checkedAt, helper, job } = data;
   const notes = httpUrl(update?.notesUrl);
   const newer = !!update?.newer;
   const needsTerminal = newer && !active && (helper === 'missing' || job?.state === 'not_picked_up' || job?.state === 'stalled');
@@ -123,7 +127,7 @@ export function VersionAndUpdates() {
           )}
         </p>
       )}
-      {!active && !newer && !job && <p className="muted">You’re on the latest version.</p>}
+      {!active && !newer && (checkedAt ? !job && <p role="status">You’re on the latest version.</p> : <p role="status">Couldn’t check for updates.</p>)}
       {!active && newer && helper === 'ready' && (
         <p>
           <ConfirmAction
@@ -133,6 +137,19 @@ export function VersionAndUpdates() {
             onConfirm={() => install.mutate()}
             busy={install.isPending}
           />
+        </p>
+      )}
+      {!active && (
+        <div className="update-check">
+          <button type="button" className={newer ? 'link' : 'secondary'} onClick={() => look.mutate()} disabled={look.isPending || install.isPending}>
+            {look.isPending ? 'Checking…' : 'Check for updates'}
+          </button>
+          {checkedAt && <span className="muted small">Last checked {formatDateTime(checkedAt)}</span>}
+        </div>
+      )}
+      {look.isError && !active && (
+        <p role="alert" className="error">
+          {friendlyError(look.error)}
         </p>
       )}
       {install.isError && (

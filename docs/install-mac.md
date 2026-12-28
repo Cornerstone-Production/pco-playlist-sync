@@ -88,7 +88,7 @@ After a restart or a power cut, **someone needs to log in to the Mac**. Docker a
 
 ## Update the app
 
-When a new version is out, the app shows it under **Settings → Backups and version**. Click **Update now**, then **Yes, update**. The app is unavailable for a few minutes, then the page comes back on the new version. You can do this from any computer that can open the app.
+The app looks for a new version once a day and shows it under **Settings → Backups and version**. To look right away, click **Check for updates** there. Click **Update now**, then **Yes, update**. The app is unavailable for a few minutes, then the page comes back on the new version. You can do this from any computer that can open the app.
 
 If the new version doesn't start, the app goes back to the one you had.
 
