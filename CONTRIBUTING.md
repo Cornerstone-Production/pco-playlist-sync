@@ -76,6 +76,8 @@ feat!: drop the legacy export        (or a "BREAKING CHANGE:" footer)
 
 `release-please-config.json` contains `"release-as": "0.1.0"` so that the first stable release is 0.1.0. **Remove that line right after 0.1.0 ships.** If it stays, every later release is still versioned 0.1.0.
 
+Until then, `README.md`, `docs/install-mac.md` and `docs/install-proxmox.md` give the beta install command, because the stable one returns a 404. **Right after 0.1.0 ships**, change those commands to `https://github.com/jmheist/pco-playlist-sync/releases/latest/download/install-mac.sh` (or `install-proxmox.sh`) without `--version beta`, and `PPS_VERSION=beta` to `latest`.
+
 #### Repository settings you need once
 
 - **Branch protection** on `main` and `dev`: require pull requests, and require these checks:

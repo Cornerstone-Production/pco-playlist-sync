@@ -38,26 +38,6 @@ export const BUILTIN_THEMES: readonly ThemeEntry[] = [
       corners: 'soft',
     },
   },
-  {
-    id: 'cornerstone',
-    builtIn: true,
-    theme: {
-      name: 'Cornerstone Worship',
-      logo: { light: null, dark: null },
-      colors: {
-        light: palette('#f5f2ec', '#0d0d0d', '#a88e5c', [
-          '#f5f2ec', '#fffdf9', '#5d574d', '#ddd5c7', '#0d0d0d', '#e8e2d8',
-          '#a08757', '#7d6638', '#0d0d0d', '#e8e2d8', '#bdb29e',
-        ]),
-        dark: palette('#0b0b0b', '#e8e2d8', '#c4a978', [
-          '#0b0b0b', '#141312', '#a39b8e', '#2d2924', '#0b0b0b', '#e8e2d8',
-          '#c4a978', '#c4a978', '#c4a978', '#0b0b0b', '#4a4339',
-        ]),
-      },
-      fonts: { heading: 'newsreader', headingItalic: true, body: 'inter', label: 'montserrat' },
-      corners: 'square',
-    },
-  },
 ];
 
 export function builtinTheme(id: string): ThemeEntry | undefined {

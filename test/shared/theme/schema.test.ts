@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { STUDIO } from '../../fixtures/theme.js';
 import { BUILTIN_THEMES, DEFAULT_THEME_ID, builtinTheme } from '../../../src/shared/theme/builtins.js';
 import {
   MAX_LOGO_BYTES,
@@ -93,8 +94,8 @@ describe('theme file schema', () => {
     expect(customThemeSchema.safeParse(data).success).toBe(false);
   });
 
-  it('round-trips both built-ins through toThemeFile', () => {
-    for (const e of BUILTIN_THEMES) {
+  it('round-trips the built-in theme and a custom one through toThemeFile', () => {
+    for (const e of [...BUILTIN_THEMES, STUDIO]) {
       const out = toThemeFile(e.theme);
       expect(out.format).toBe(THEME_FORMAT);
       expect(out.version).toBe(1);
@@ -102,10 +103,9 @@ describe('theme file schema', () => {
     }
   });
 
-  it('has Default first, then Cornerstone', () => {
-    expect(BUILTIN_THEMES.map((e) => e.id)).toEqual(['default', 'cornerstone']);
+  it('has Default only', () => {
+    expect(BUILTIN_THEMES.map((e) => e.id)).toEqual(['default']);
     expect(DEFAULT_THEME_ID).toBe('default');
-    expect(builtinTheme('cornerstone')?.theme.name).toBe('Cornerstone Worship');
     expect(builtinTheme('nope')).toBeUndefined();
     expect(BUILTIN_THEMES.every((e) => e.builtIn)).toBe(true);
   });

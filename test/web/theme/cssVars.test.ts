@@ -1,16 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { builtinTheme } from '../../../src/shared/theme/builtins';
+import type { ThemeData } from '../../../src/shared/theme/model';
+import { STUDIO } from '../../fixtures/theme';
 import { resolveTheme } from '../../../src/shared/theme/model';
 import { cssVarsFor } from '../../../src/web/theme/cssVars';
 
-const vars = (id: string, mode: 'light' | 'dark') => {
-  const theme = builtinTheme(id)!.theme;
-  return cssVarsFor(resolveTheme(theme)[mode], theme);
-};
+const vars = (theme: ThemeData, mode: 'light' | 'dark') => cssVarsFor(resolveTheme(theme)[mode], theme);
 
 describe('cssVarsFor', () => {
   it('maps Default light', () => {
-    const v = vars('default', 'light');
+    const v = vars(builtinTheme('default')!.theme, 'light');
     expect(v['--paper']).toBe('#faf9f6');
     expect(v['--rule']).toBe('#1f6b57');
     expect(v['--heading-weight']).toBe('600');
@@ -21,9 +20,9 @@ describe('cssVarsFor', () => {
     expect(v['--ok']).toBeUndefined();
   });
 
-  it('maps Cornerstone light', () => {
-    const v = vars('cornerstone', 'light');
-    expect(v['--bar']).toBe('#0d0d0d');
+  it('maps a square, italic custom theme', () => {
+    const v = vars(STUDIO.theme, 'light');
+    expect(v['--bar']).toBe('#1d1428');
     expect(v['--heading-style']).toBe('italic');
     expect(v['--heading-weight']).toBe('400');
     expect(v['--label-track']).toBe('0.2em');

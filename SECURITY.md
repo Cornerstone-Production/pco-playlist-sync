@@ -39,6 +39,6 @@ What this means for you:
 - It only reads from Planning Center. It cannot change your plans, people or giving.
 - It asks Spotify for permission to read and edit your playlists, and nothing else.
 - It does not send your data to anyone other than Planning Center, Spotify, and two small lookups: the daily GitHub release check and a YouTube oEmbed lookup (`www.youtube.com/oembed`) that fetches the titles of videos linked in Planning Center song attachments (only the video link is sent).
-- Plain HTTP is fine on a trusted network. For anything else, put it behind HTTPS (see the [README](README.md#https)).
+- Plain HTTP is fine on a trusted network. For anything else, put it behind HTTPS (see the [HTTPS settings](docs/advanced-settings.md#https)).
 - Set `TRUST_PROXY=true` only behind your own reverse proxy. It trusts the forwarded address headers of every hop.
 - Sign-in is rate limited, sessions use HTTP-only cookies, and every sign-in, change and sync is recorded in the audit log.

@@ -1,6 +1,6 @@
 # Themes
 
-A theme sets the colours, fonts, corner style and logo of the whole app, including the sign-in page. One theme is in use at a time, and everyone who signs in sees it. The app comes with two: **Default** and **Cornerstone Worship**. You can make your own.
+A theme sets the colours, fonts, corner style and logo of the whole app, including the sign-in page. One theme is in use at a time, and everyone who signs in sees it. The app comes with one, **Default**. You can make your own, or import one that someone shares with you.
 
 ![Settings, Appearance: the themes, with the one in use marked.](images/appearance.png)
 

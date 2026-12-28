@@ -1,102 +1,120 @@
 # Install on a Mac
 
-This puts PCO Playlist Sync on a Mac. It takes about 15 minutes the first time, plus the Planning Center and Spotify setup. You will paste one line into an app called Terminal. You do not need to understand it.
+This guide takes you from nothing to a working playlist. Do the steps in order. Set aside about 45 minutes. You only do this once.
 
-## Which Mac to use
+You don't need any technical experience. If a step doesn't look the way it's described, check [If something goes wrong](#if-something-goes-wrong).
 
-Use a Mac that is **normally on and connected to the internet**, such as an office Mac or a Mac mini at church. Your playlists only update while the app is running. If the Mac is asleep, switched off or offline, the playlists stop updating until it is back.
+## Before you start
 
-A laptop that is closed most of the week is a poor choice. After you finish the steps below, also read [Keep it running](#6-keep-it-running).
+Make sure you have:
 
-## Install, step by step
+- [ ] **The right Mac.** Use one that stays on and connected to the internet, such as an office Mac or a Mac mini. Do all of these steps **on that Mac**. Playlists stop updating while it's off or asleep.
+- [ ] **The password for that Mac**, in case it asks before installing an app.
+- [ ] **A Planning Center login** that can see your service plans.
+- [ ] **A Spotify Premium login** for the account that will own the playlists. A shared church account works better than someone's personal one.
 
-### 1. Install Docker
+## Step 1: Install Docker Desktop
 
-Docker is a free app that runs PCO Playlist Sync for you. Pick one of these. Either works.
+Docker Desktop is an app that runs PCO Playlist Sync in the background. You'll install it once and rarely open it again.
 
-- [OrbStack](https://orbstack.dev) is lighter and quicker.
-- [Docker Desktop](https://www.docker.com/products/docker-desktop/) is the better-known one.
+1. Find out which kind of Mac you have. Click the **Apple menu** (top left of the screen), then **About This Mac**.
+   - If it says **Chip** and **Apple** (such as Apple M2), you have **Apple silicon**.
+   - If it says **Processor** and **Intel**, you have an **Intel chip**.
+2. Go to [Docker's download page for Mac](https://docs.docker.com/desktop/setup/install/mac-install/) and click the download button that matches your Mac.
+3. Open the file you downloaded, **Docker.dmg**. In the window that appears, drag the **Docker** icon onto the **Applications** folder.
+4. Open your **Applications** folder and double-click **Docker**. If your Mac asks whether you're sure you want to open it, click **Open**.
+5. Click **Accept** to agree to Docker's terms. If it offers **Use recommended settings**, choose that and click **Finish**. If it asks you to sign in or answer questions, look for **Skip**. You don't need an account.
 
-1. Open the link for the one you picked and download it.
-2. Open the downloaded file and drag the app into your Applications folder, or follow the installer it shows.
-3. Open the app from Applications. You may be asked to click **Open**, to allow it, or to type your Mac password. This is normal for Docker.
-4. Click through its welcome screens. You do not need to sign up or sign in to use it.
+**You're ready for the next step when** the Docker window is open and a small whale icon is at the top of your screen.
 
-You will see Docker's window or a small icon at the top of the screen. That means it is running.
+> **Is Docker free for churches?** Docker says it's free for organizations with fewer than 250 employees and less than $10 million a year in revenue. Larger organizations need a paid plan. See [Docker's terms](https://docs.docker.com/subscription/desktop-license/).
 
-### 2. Open Terminal
+## Step 2: Install the app
 
-1. Open Finder, then Applications, then Utilities.
-2. Open **Terminal**.
+You'll paste one line into **Terminal**, an app that's already on your Mac.
 
-You will see a window with a line of text ending in `%` or `$`, and a blinking cursor. That is where you paste the line in the next step.
-
-### 3. Paste the install line
-
-1. Copy this whole line:
+1. Press **Command** and the **space bar** together, type **Terminal**, and press **Return**. A plain window with some text opens.
+2. Copy this whole line. On GitHub, click the copy button at the right end of the box.
 
    ```sh
-   curl -fsSL https://github.com/jmheist/pco-playlist-sync/releases/latest/download/install-mac.sh | bash
+   curl -fsSL https://raw.githubusercontent.com/jmheist/pco-playlist-sync/dev/scripts/install-mac.sh | bash -s -- --version beta
    ```
 
-2. Click in the Terminal window and paste it (Command-V).
-3. Press Return.
+3. Click in the Terminal window, press **Command-V** to paste, then press **Return**.
+4. Wait a few minutes. Lots of text will scroll by, which is normal.
 
-**Before the first stable release (0.1.0)** that line returns a 404, because only betas exist so far. Run the installer from the `dev` branch and choose the beta instead:
+**It worked when** you see **Ready.** and your web browser opens a page called **Set up**. You can close Terminal now.
+
+If the browser doesn't open by itself, go to <http://127.0.0.1:8888>. **Bookmark that address.** It's how you open the app from now on, and it works only on this Mac.
+
+*What did that line do? It downloaded the app and put its files in a folder named `pco-playlist-sync` in your home folder. This is a beta, an early version, because the first finished release isn't out yet.*
+
+## Step 3: Follow the setup page
+
+The page in your browser takes you through the rest. Keep it open, and use these guides when you reach each part:
+
+1. **Owner account.** Make up a login for this app: an email address and a new password. Save the password somewhere safe.
+2. **Planning Center.** Follow [Set up Planning Center](setup-pco.md).
+3. **Spotify app** and **Spotify sign-in.** Follow [Set up Spotify](setup-spotify.md). One page near the end will look broken. That's expected, and the guide tells you what to do.
+4. **Playlists.** Choose your service type, choose **Create a new playlist**, then **Save playlist**. Then click **Finish setup**.
+
+**It worked when** you see **Setup is complete**. Click **Go to your playlists**, then open Spotify and look for your new playlist.
+
+If the app says some songs need review, click **Needs review** and pick the right version of each one.
+
+## Step 4: Keep it running
+
+Don't skip this step. Without it, your playlists stop updating when the Mac goes to sleep or restarts.
+
+**Stop the Mac from going to sleep**
+
+1. Click the **Apple menu**, then **System Settings**.
+2. Turn on the setting for your kind of Mac:
+   - **Desktop Mac:** click **Energy**, then turn on **Prevent automatic sleeping when the display is off**.
+   - **Laptop:** click **Battery**, then **Options**, then turn on **Prevent automatic sleeping on power adapter when the display is off**. Keep it plugged in with the lid open.
+
+The screen can still turn off.
+
+**Start Docker when the Mac starts**
+
+1. Click the **whale icon** at the top of the screen, then **Settings**.
+2. Under **General**, turn on **Start Docker Desktop when you sign in to your computer**. If there's an **Apply** button, click it.
+
+After a restart or a power cut, **someone needs to log in to the Mac**. Docker and the app then start by themselves.
+
+**You're done.** Your playlists will now follow your plans.
+
+## Update the app
+
+The app tells you when a new version is out. To update, open Terminal as you did in Step 2, paste this line, and press **Return**:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/jmheist/pco-playlist-sync/dev/scripts/install-mac.sh | bash -s -- --version beta
+cd ~/pco-playlist-sync && docker compose pull && docker compose up -d
 ```
 
-### 4. Wait for it to finish
+Your playlists, songs and settings are kept.
 
-The installer downloads the app, which can take a few minutes. You will see lines of text scroll by, then "Waiting for the app to start" with dots appearing. That is normal.
+## If something goes wrong
 
-When it works, you will see "Ready." and a message that starts "PCO Playlist Sync is at". Your web browser then opens by itself on the app.
+| What you see | What to do |
+|---|---|
+| **Docker was not found**, or **Docker is installed but not running** | Open **Docker** from your Applications folder and wait for the whale icon. Then do Step 2 again. |
+| **Port 8888 is already in use** | The app may already be installed. Go to <http://127.0.0.1:8888>. If nothing opens, restart the Mac, open Docker, and do Step 2 again. |
+| **The app did not answer yet** | Wait two minutes, then go to <http://127.0.0.1:8888>. |
+| **Could not download**, or an error that starts with **curl** | Check that the Mac is online, then do Step 2 again. |
+| The page worked before but won't open now | Open **Docker** from Applications, wait two minutes, and reload the page. Make sure you're on the Mac the app is installed on. |
+| Playlists have stopped updating | The Mac was probably asleep or off. Go through Step 4 again. |
+| A Planning Center or Spotify warning in the app | Click the **Reconnect** button in the warning and follow the steps. |
 
-The installer does not change anything else on your Mac. It never asks for your Mac password.
+It's always safe to do Step 2 again. It won't erase anything.
 
-### 5. Follow the setup wizard
+Still stuck? [Tell us on GitHub](https://github.com/jmheist/pco-playlist-sync/issues). Say which step you're on and what you see. A screenshot helps, but cover up any passwords, secrets or keys first.
 
-Your browser shows a page called **Set up**, with steps down the side. Go through them in order:
-
-1. **Owner account**: choose an email and a password. This is the login for the app, not for Planning Center or Spotify.
-2. **Planning Center**: follow [Set up Planning Center](setup-pco.md).
-3. **Spotify app** and **Spotify sign-in**: follow [Set up Spotify](setup-spotify.md).
-4. **Playlists**: build your first playlist, then choose **Finish setup**.
-
-When it is done, you will see "Setup is complete". Choose **Go to your playlists**.
-
-### 6. Keep it running
-
-Do this once, so the playlists keep updating without you thinking about it.
-
-**Stop the Mac from sleeping:**
-
-1. Open System Settings.
-2. Choose **Energy**. On a laptop, choose **Battery**, then **Options**.
-3. Turn on **Prevent automatic sleeping when the display is off**.
-
-The screen can still turn off. Only the Mac itself stays awake.
-
-**Make Docker open when the Mac starts:**
-
-1. Open OrbStack or Docker Desktop.
-2. Open its settings (also called preferences).
-3. Look for the setting to open or start the app at login and turn it on.
-
-The exact wording is different in each app. With this on, Docker starts after the Mac restarts, and the app starts with it.
-
-### If something goes wrong
-
-- **"Docker was not found" or "Docker is installed but not running".** Open OrbStack or Docker Desktop from Applications and wait until its window or icon shows it is running. Then paste the install line into Terminal again. It is safe to run it again.
-- **"Port 8888 is already in use".** Something else on the Mac is using the address the app needs. If you have installed the app before, it may already be running. Open <http://127.0.0.1:8888> in your browser to check. If not, restart the Mac and run the install line again. If it still happens, use a different port, as described under "For technical users" below.
-- **The browser did not open.** Open your browser yourself and go to <http://127.0.0.1:8888>.
-- **The installer says "The app did not answer yet".** Wait a minute, then try <http://127.0.0.1:8888> in your browser. If the page still does not load, make sure Docker is running and run the install line again.
-
-If you are still stuck, [open an issue on GitHub](https://github.com/jmheist/pco-playlist-sync/issues) and say which step you reached and what you saw.
+---
 
 ## For technical users
+
+You can stop reading here unless you look after computers or servers.
 
 The installer never uses `sudo`. It checks that Docker is installed and running, writes `compose.yaml` and `.env` into `~/pco-playlist-sync`, starts the app, waits until it answers and opens it in your browser.
 
@@ -112,12 +130,12 @@ Options (add them after `bash -s --` when you pipe from curl, or run the downloa
 For example, to install on port 9000:
 
 ```sh
-curl -fsSL https://github.com/jmheist/pco-playlist-sync/releases/latest/download/install-mac.sh | bash -s -- --port 9000
+curl -fsSL https://raw.githubusercontent.com/jmheist/pco-playlist-sync/dev/scripts/install-mac.sh | bash -s -- --version beta --port 9000
 ```
 
 If the port is already in use, the installer stops with a message before changing anything. If the image can't be downloaded (for example `latest` before the first stable release), it stops with a message saying what to change. Running the installer again on an existing install keeps your existing `compose.yaml` and `.env`, including the version and port, and just makes sure the app is running.
 
-### Doing it by hand
+#### Doing it by hand
 
 1. Make a folder and go into it:
 
@@ -130,10 +148,10 @@ If the port is already in use, the installer stops with a message before changin
 
    ```
    PPS_OWNER=jmheist
-   PPS_VERSION=latest
+   PPS_VERSION=beta
    ```
 
-   Before the first stable release (0.1.0), use `PPS_VERSION=beta`.
+   After the first stable release (0.1.0), use `PPS_VERSION=latest`.
 
    To turn off the anonymous daily usage counts for good, add `REPORTING=off` on a line of its own. See [Usage reporting](usage-reporting.md).
 
@@ -145,14 +163,14 @@ If the port is already in use, the installer stops with a message before changin
 
 5. Open <http://127.0.0.1:8888>.
 
-## Where things are
+### Where things are
 
 | What | Where |
 |---|---|
 | Settings for Docker | `~/pco-playlist-sync/compose.yaml` and `.env` |
 | All app data | `~/pco-playlist-sync/data` (database, `secret.key`, `backups`) |
 
-## Daily use
+### Stop, start and watch the log
 
 ```sh
 cd ~/pco-playlist-sync
@@ -161,31 +179,24 @@ docker compose stop           # stop the app
 docker compose up -d          # start it again
 ```
 
-The app restarts by itself after a restart of the Mac, as long as Docker opens at login (see [Keep it running](#6-keep-it-running)).
-
-## Using the app from other devices
+### Use it from other devices
 
 Other devices on your network can open `http://<the Mac's address>:8888`. Two things to know:
 
 - Set `PUBLIC_URL` in `.env` to the address people use, then run `docker compose up -d`. Invite links use it.
 - The Spotify redirect is separate. On plain HTTP it is always `http://127.0.0.1:8888/callback`, even if you changed the port or set `PUBLIC_URL`, and you finish sign-in by copy and paste. Only an `https://` `PUBLIC_URL` (or opening the app over HTTPS) changes it, to `https://<host>/callback`. See [Set up Spotify](setup-spotify.md).
 
-For HTTPS, see the settings table in the [README](../README.md#settings-you-can-change).
+For HTTPS, see [Advanced settings](advanced-settings.md#https).
 
-## Upgrade and roll back
+### Roll back
 
-```sh
-cd ~/pco-playlist-sync
-docker compose pull && docker compose up -d
-```
+Set `PPS_VERSION` in `.env` to the earlier version and run `docker compose pull && docker compose up -d`. Details: [Upgrade, roll back and recover](upgrade-rollback.md).
 
-To roll back, set `PPS_VERSION` in `.env` to the earlier version and run `docker compose up -d`. Details: [Upgrade, roll back and recover](upgrade-rollback.md).
-
-## Back up
+### Back up
 
 The app makes a database backup before every upgrade (in `data/backups`). To keep a copy of everything, stop the app and copy the whole `data` folder, including `secret.key`. The Planning Center and Spotify credentials stored in a backup cannot be decrypted without the `secret.key` that goes with it.
 
-## Remove
+### Remove
 
 ```sh
 cd ~/pco-playlist-sync && docker compose down

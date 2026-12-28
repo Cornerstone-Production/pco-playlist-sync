@@ -1,7 +1,9 @@
 import { readFile } from 'node:fs/promises';
+import { toThemeFile } from '../src/shared/theme/schema.js';
+import { STUDIO } from '../test/fixtures/theme.js';
 import { expect, fastSetup, test } from './fixtures.js';
 
-test('themes: choose Cornerstone, keep it across a reload with no server answer, see it signed out, and export a new theme', async ({
+test('themes: import a theme file, choose it, keep it across a reload with no server answer, see it signed out, and export a new theme', async ({
   app,
   browser,
 }) => {
@@ -10,16 +12,21 @@ test('themes: choose Cornerstone, keep it across a reload with no server answer,
   const page = await context.newPage();
 
   await page.goto('/settings?tab=appearance');
-  const card = page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'Cornerstone Worship' }) });
+  await page.getByLabel('Import a theme file…').setInputFiles({
+    name: 'studio-night.pco-theme.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(toThemeFile(STUDIO.theme))),
+  });
+  const card = page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'Studio Night' }) });
   await card.getByRole('button', { name: 'Use this theme' }).click();
-  await expect(page.getByRole('status').filter({ hasText: 'Theme in use: Cornerstone Worship.' })).toBeAttached();
+  await expect(page.getByRole('status').filter({ hasText: 'Theme in use: Studio Night.' })).toBeAttached();
   await expect(card).toHaveAttribute('aria-current', 'true');
-  await expect(page.locator('html')).toHaveCSS('--bar', '#0d0d0d');
+  await expect(page.locator('html')).toHaveCSS('--bar', '#1d1428');
 
-  // Reload with the theme endpoint blocked: the top bar is already Cornerstone's black, so it came from the cache.
+  // Reload with the theme endpoint blocked: the top bar is already the theme's own colour, so it came from the cache.
   await page.route('**/api/theme', (route) => route.abort());
   await page.reload({ waitUntil: 'domcontentloaded' });
-  expect(await page.evaluate(() => document.documentElement.style.getPropertyValue('--bar'))).toBe('#0d0d0d');
+  expect(await page.evaluate(() => document.documentElement.style.getPropertyValue('--bar'))).toBe('#1d1428');
   await expect(page.locator('.topbar')).toBeVisible();
   await page.unroute('**/api/theme');
   await page.reload();
@@ -28,7 +35,7 @@ test('themes: choose Cornerstone, keep it across a reload with no server answer,
   // Signed out: the sign-in page wears the theme and has the footer link.
   await page.getByRole('button', { name: 'Sign out' }).click();
   await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
-  await expect(page.locator('.auth-card .brand-name')).toHaveText('Cornerstone Worship');
+  await expect(page.locator('.auth-card .brand-name')).toHaveText('Studio Night');
   await expect(page.locator('.auth-card .brand-logo')).toBeVisible();
   await expect(page.getByRole('link', { name: 'Report a problem or suggest an idea' })).toHaveAttribute('href', /issues\/new\/choose$/);
   await context.close();

@@ -1,6 +1,6 @@
 import { act, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { builtinTheme } from '../../../src/shared/theme/builtins';
+import { STUDIO } from '../../fixtures/theme';
 import { ThemeProvider, useTheme } from '../../../src/web/theme/ThemeProvider';
 import { mockApi, reply, renderWithProviders } from '../helpers';
 
@@ -30,13 +30,13 @@ const ui = (
 
 describe('ThemeProvider', () => {
   it('applies the served theme and caches it', async () => {
-    mockApi({ 'GET /api/theme': builtinTheme('cornerstone')! });
+    mockApi({ 'GET /api/theme': STUDIO });
     renderWithProviders(ui);
-    await waitFor(() => expect(root.style.getPropertyValue('--bar')).toBe('#0d0d0d'));
+    await waitFor(() => expect(root.style.getPropertyValue('--bar')).toBe('#1d1428'));
     expect(root.dataset.mode).toBe('light');
     const cached = JSON.parse(localStorage.getItem('pps.theme.v1')!);
     expect(cached.v).toBe(1);
-    expect(cached.vars.dark['--paper']).toBe('#0b0b0b');
+    expect(cached.vars.dark['--paper']).toBe('#0d0a12');
   });
 
   it('changes nothing when the request fails', async () => {
@@ -48,11 +48,11 @@ describe('ThemeProvider', () => {
   });
 
   it('switches to dark at once and stores the choice', async () => {
-    mockApi({ 'GET /api/theme': builtinTheme('cornerstone')! });
+    mockApi({ 'GET /api/theme': STUDIO });
     renderWithProviders(ui);
-    const btn = await screen.findByText('cornerstone/light/system');
+    const btn = await screen.findByText('studio/light/system');
     act(() => btn.click());
-    await waitFor(() => expect(root.style.getPropertyValue('--paper')).toBe('#0b0b0b'));
+    await waitFor(() => expect(root.style.getPropertyValue('--paper')).toBe('#0d0a12'));
     expect(localStorage.getItem('pps.colorMode')).toBe('dark');
     expect(root.dataset.mode).toBe('dark');
   });
