@@ -1,5 +1,7 @@
 # Install on a Mac
 
+Not using a Mac? See [the other ways to install](../README.md#install-it).
+
 This guide takes you from nothing to a working playlist. Do the steps in order. Set aside about 45 minutes. You only do this once.
 
 You don't need any technical experience. If a step doesn't look the way it's described, check [If something goes wrong](#if-something-goes-wrong).

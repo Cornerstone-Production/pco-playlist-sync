@@ -2,7 +2,7 @@
 
 **Plan your service in Planning Center, and your team's Spotify playlist updates itself.**
 
-Worship Playlist Sync reads your Planning Center Services plans and keeps Spotify playlists matched to them, so your team always has this week's songs to listen to. It's free, and it runs on a computer at your church.
+Worship Playlist Sync reads your Planning Center Services plans and keeps Spotify playlists matched to them, so your team always has this week's songs to listen to. It's free, and it runs on your church's own computer or server.
 
 ![The Playlists page shows each playlist, when it last synced, and how many songs need a look.](docs/images/playlists.png)
 
@@ -12,6 +12,7 @@ Worship Playlist Sync reads your Planning Center Services plans and keeps Spotif
 2. The app finds each song on Spotify and builds the playlist in the same order as the plan.
 3. It checks for changes every hour. After the service, it moves on to next week's plan.
 4. If it isn't sure which version of a song you mean, it asks you to pick. It remembers your choice.
+5. Click **Share** on a playlist to get a link and a QR code for your team. New playlists start out private, and Share can make one public so everyone can open it.
 
 You can make three kinds of playlist:
 
@@ -31,21 +32,27 @@ One thing to know: the app is in charge of the playlists it makes. If you add or
 
 ## What you need
 
-- [ ] **A computer that stays on**, such as an office Mac or a Mac mini. Playlists only update while it's on and awake, so a laptop that gets closed isn't a good choice.
+- [ ] **A computer that stays on.** Playlists only update while it's on and awake, so a laptop that gets closed isn't a good choice. You can use:
+  - **A Mac**, such as an office Mac or a Mac mini. This is the easiest, with a guide for every click.
+  - **A server**, such as Proxmox (in a container or a virtual machine), another Linux machine or a Raspberry Pi. This suits someone who already looks after one.
+
+  A Windows PC may work too, but we haven't tested it and there's no guide yet.
 - [ ] **A Planning Center login** that can see your service plans.
-- [ ] **A Spotify Premium account** to own the playlists. Your team can listen with any Spotify account: click **Share** on a playlist for its link and a QR code.
+- [ ] **A Spotify Premium account** to own the playlists. Your team can listen with any Spotify account.
 - [ ] **About 45 minutes** the first time.
 
-You don't need to know how to code. You'll paste one line into an app that's already on your Mac.
+You don't need to know how to code. On a Mac, the only technical part is pasting one line into an app that's already there.
 
 ## Install it
 
 **On a Mac:** follow the **[step-by-step Mac guide](docs/install-mac.md)**. It walks you through every click.
 
-**On a home server (Proxmox or Linux):** see the [server guide](docs/install-proxmox.md). This one is for people who already run a server.
+**On a server (Proxmox, Linux or Raspberry Pi):** follow the [server guide](docs/install-proxmox.md). This one is for people who already run a server.
+
+**On Windows:** there's no guide yet. If you know Docker and want to try it, start from [`compose.yaml`](compose.yaml) and [tell us how it goes](https://github.com/jmheist/pco-playlist-sync/issues).
 
 <details>
-<summary>Already have Docker running and know your way around Terminal?</summary>
+<summary>On a Mac, with Docker already running, and know your way around Terminal?</summary>
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/jmheist/pco-playlist-sync/dev/scripts/install-mac.sh | bash -s -- --version beta
@@ -65,8 +72,9 @@ This installs the beta, the only version available until the first stable releas
 | Connect Planning Center | [Set up Planning Center](docs/setup-pco.md) |
 | Connect Spotify | [Set up Spotify](docs/setup-spotify.md) |
 | Understand playlists, skipping and song matching | [How it works](docs/how-it-works.md) |
-| Change the colours or add our logo | [Themes](docs/themes.md) |
-| Update, go back a version or move to another computer | [Upgrade, roll back and recover](docs/upgrade-rollback.md) |
+| Change the colors or add our logo | [Themes](docs/themes.md) |
+| Update the app on a Mac | [Update the app](docs/install-mac.md#update-the-app) |
+| Update a server, go back a version or move to another computer | [Upgrade, roll back and recover](docs/upgrade-rollback.md) |
 | See what the daily count includes | [Usage reporting](docs/usage-reporting.md) |
 | Refresh playlists from a Stream Deck | [Companion and scripting API](docs/companion-api.md) |
 | Change the port, use HTTPS or other server settings | [Advanced settings](docs/advanced-settings.md) |
@@ -81,6 +89,6 @@ This installs the beta, the only version available until the first stable releas
 
 The screenshots use made-up demo data.
 
-## Licence and trademarks
+## License and trademarks
 
-MIT licence, see [LICENSE](LICENSE). Spotify and Planning Center are trademarks of their owners. This project is not affiliated with, endorsed by or sponsored by either company.
+MIT license, see [LICENSE](LICENSE). Spotify and Planning Center are trademarks of their owners. This project is not affiliated with, endorsed by or sponsored by either company.
