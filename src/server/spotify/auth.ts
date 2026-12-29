@@ -49,7 +49,7 @@ export function returnToOf(e: unknown): SpotifyReturnTo | null {
   return r === 'settings' || r === 'setup' ? r : null;
 }
 
-/** Redirect URI to register with Spotify and send in the authorize request. */
+/** Redirect URI of an install that doesn't use the return page: its own HTTPS address, or this computer. */
 export function redirectUriFor(cfg: Config, reqIsHttps: boolean, host: string): string {
   const publicHttps = cfg.publicUrl !== null && /^https:\/\//i.test(cfg.publicUrl);
   if (reqIsHttps || publicHttps) {
@@ -73,7 +73,8 @@ export interface SpotifyAuthDeps {
 export type CompleteAuthInput = { callbackUrl: string } | { code: string; state: string };
 
 export interface SpotifyAuth {
-  startAuth(redirectUri: string, returnTo?: SpotifyReturnTo): { authorizeUrl: string; state: string };
+  /** `appOrigin` (return page only) goes into the state, so the page knows which address to send the browser to. */
+  startAuth(redirectUri: string, returnTo?: SpotifyReturnTo, appOrigin?: string): { authorizeUrl: string; state: string };
   completeAuth(
     input: CompleteAuthInput,
     actor: Actor,
@@ -112,14 +113,14 @@ export function createSpotifyAuth(deps: SpotifyAuthDeps): SpotifyAuth {
     for (const [k, v] of pending) if (v.expiresAt <= t) pending.delete(k);
   }
 
-  function startAuth(redirectUri: string, returnTo: SpotifyReturnTo = 'setup') {
+  function startAuth(redirectUri: string, returnTo: SpotifyReturnTo = 'setup', appOrigin?: string) {
     const t = now().getTime();
     sweep(t);
     const clientId = secrets.get('spotify.clientId');
     if (!clientId) throw new Error('Spotify client ID is not configured');
     const verifier = b64url(randomBytes(64));
     const challenge = b64url(createHash('sha256').update(verifier).digest());
-    const state = b64url(randomBytes(32));
+    const state = b64url(randomBytes(32)) + (appOrigin ? `.${b64url(Buffer.from(appOrigin))}` : '');
     pending.set(state, { verifier, redirectUri, returnTo, expiresAt: t + PENDING_TTL_MS });
     const url = new URL(`${accountsBase}/authorize`);
     url.search = new URLSearchParams({

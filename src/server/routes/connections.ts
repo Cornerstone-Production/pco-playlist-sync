@@ -21,7 +21,19 @@ const spotifyAppSchema = z.object({
   clientId: z.string().trim().min(1).max(128),
   clientSecret: z.string().trim().min(1).max(128),
 });
-const startSchema = z.object({ returnTo: z.enum(['setup', 'settings']).optional() }).optional();
+/** Just scheme, host and port, spelled the way a browser does. */
+const webOrigin = z
+  .string()
+  .max(300)
+  .refine((v) => /^https?:/.test(v) && URL.canParse(v) && new URL(v).origin === v, 'must be a web address without a path');
+const startSchema = z
+  .object({
+    returnTo: z.enum(['setup', 'settings']).optional(),
+    /** The address this browser uses for the app. */
+    appOrigin: webOrigin.optional(),
+  })
+  .optional();
+const returnMethodSchema = z.object({ method: z.enum(['page', 'paste']) });
 const completeSchema = z.object({ callbackUrl: z.string().min(1).max(4096) });
 const plansQuery = z.object({ from: z.coerce.date().optional(), to: z.coerce.date().optional() });
 
@@ -53,12 +65,18 @@ const returnPath = (returnTo: 'setup' | 'settings') => (returnTo === 'settings' 
 /**
  * The Spotify redirect URI for this request and how the browser gets back: HTTPS when the public URL is HTTPS or
  * this request came over HTTPS (built-in TLS, or a trusted proxy's X-Forwarded-Proto when TRUST_PROXY is on:
- * Fastify's trustProxy sets req.protocol and req.host) lands on /callback directly; otherwise the user pastes the
- * address back. Shared by GET /connections (shown before sign-in) and the start route.
+ * Fastify's trustProxy sets req.protocol and req.host) lands on /callback directly. Otherwise the return page sends
+ * the browser on to /callback, or, on installs that still use the old address, the user pastes the address back.
+ * `appRedirectUri` is the one to register when setting up a Spotify app now. Shared by GET /connections (shown
+ * before sign-in) and the start route.
  */
-function spotifyRedirect(ctx: RouteCtx, req: FastifyRequest): { redirectUri: string; mode: 'direct' | 'paste' } {
-  const redirectUri = redirectUriFor(ctx.config, req.protocol === 'https', req.host);
-  return { redirectUri, mode: redirectUri.startsWith('https://') ? 'direct' : 'paste' };
+function spotifyRedirect(ctx: RouteCtx, req: FastifyRequest): { redirectUri: string; mode: 'direct' | 'page' | 'paste'; appRedirectUri: string } {
+  const own = redirectUriFor(ctx.config, req.protocol === 'https', req.host);
+  if (own.startsWith('https://')) return { redirectUri: own, mode: 'direct', appRedirectUri: own };
+  const { secrets, settings } = ctx.services;
+  const page = ctx.config.spotifyReturnPageUrl;
+  const method = settings.get('spotifyReturn') ?? (secrets.has('spotify.clientId') ? 'paste' : 'page');
+  return { redirectUri: method === 'page' ? page : own, mode: method, appRedirectUri: page };
 }
 
 export function registerConnectionRoutes(app: FastifyInstance, ctx: RouteCtx): void {
@@ -177,6 +195,8 @@ export function registerConnectionRoutes(app: FastifyInstance, ctx: RouteCtx): v
   app.put('/api/connections/spotify/app', { preHandler: requireUser }, async (req) => {
     const { clientId, clientSecret } = spotifyAppSchema.parse(req.body);
     const before = secrets.get('spotify.clientId');
+    // A newly made Spotify app has the address the form shows, which is the return page's.
+    if (before !== clientId) settings.set('spotifyReturn', 'page', req.actor!);
     secrets.set('spotify.clientId', clientId);
     secrets.set('spotify.clientSecret', clientSecret);
     // Tokens belong to the old app; a different client ID means signing in again.
@@ -192,13 +212,20 @@ export function registerConnectionRoutes(app: FastifyInstance, ctx: RouteCtx): v
     return { appConfigured: true, connected: spotifyConnected() };
   });
 
+  /** Switches how sign-in gets back from Spotify. The new address must be in the Spotify app first. */
+  app.put('/api/connections/spotify/return', { preHandler: requireUser }, async (req) => {
+    settings.set('spotifyReturn', returnMethodSchema.parse(req.body).method, req.actor!);
+    return spotifyRedirect(ctx, req);
+  });
+
   app.post('/api/connections/spotify/start', { preHandler: requireUser }, async (req, reply) => {
     if (!secrets.get('spotify.clientId')) {
       throw new ApiError(409, 'spotify_app_not_configured', 'Enter the Spotify app client ID first');
     }
     const { redirectUri, mode } = spotifyRedirect(ctx, req);
     const body = startSchema.parse(req.body);
-    const { authorizeUrl } = s.spotifyAuth.startAuth(redirectUri, body?.returnTo);
+    const appOrigin = mode === 'page' ? (body?.appOrigin ?? `${req.protocol}://${req.host}`) : undefined;
+    const { authorizeUrl } = s.spotifyAuth.startAuth(redirectUri, body?.returnTo, appOrigin);
     const secure = isSecure(req, ctx.config);
     reply.header('set-cookie', body?.returnTo === 'settings' ? returnCookie('settings', secure) : clearReturnCookie(secure));
     return { authorizeUrl, redirectUri, mode };
@@ -216,7 +243,7 @@ export function registerConnectionRoutes(app: FastifyInstance, ctx: RouteCtx): v
     }
   });
 
-  // Browser redirect target for the HTTPS ("direct") flow. Public: the one-time `state` from start proves the flow.
+  // Where Spotify (over HTTPS) or the return page sends the browser. Public: the one-time `state` from start proves the flow.
   app.get('/callback', async (req, reply) => {
     const token = readSessionToken(req.headers.cookie);
     const session = token ? getSession(db, token) : null;

@@ -1826,6 +1826,14 @@ button:disabled {
   font-weight: 600;
   margin-bottom: 0.75rem;
 }
+details.more {
+  margin: 1.25rem 0;
+}
+details.more summary {
+  cursor: pointer;
+  font-weight: 600;
+  margin-bottom: 0.75rem;
+}
 .token-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));

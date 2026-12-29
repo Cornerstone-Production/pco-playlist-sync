@@ -15,6 +15,8 @@ import {
   useMockServers,
 } from '../../helpers/app.js';
 
+const RETURN_PAGE = 'https://cornerstone-production.github.io/pco-playlist-sync/spotify/';
+
 const { sp, server } = useMockServers();
 
 describe('setup flow', () => {
@@ -52,14 +54,14 @@ describe('setup flow', () => {
     const start = await app.inject({ method: 'POST', url: '/api/connections/spotify/start', headers: { cookie } });
     expect(start.statusCode).toBe(200);
     const s = start.json<{ authorizeUrl: string; redirectUri: string; mode: string }>();
-    expect(s.mode).toBe('paste');
-    expect(s.redirectUri).toBe('http://127.0.0.1:8888/callback');
+    expect(s.mode).toBe('page');
+    expect(s.redirectUri).toBe(RETURN_PAGE);
     const state = new URL(s.authorizeUrl).searchParams.get('state');
     const complete = await app.inject({
       method: 'POST',
       url: '/api/connections/spotify/complete',
       headers: { cookie },
-      payload: { callbackUrl: `http://127.0.0.1:8888/callback?code=abc&state=${state}` },
+      payload: { callbackUrl: `${RETURN_PAGE}?code=abc&state=${state}` },
     });
     expect(complete.statusCode).toBe(200);
     expect(complete.json()).toEqual({ connected: true, displayName: 'Example Worship' });
@@ -82,8 +84,9 @@ describe('setup flow', () => {
         displayName: 'Example Worship',
         needsReconnect: false,
         premiumRequired: true,
-        redirectUri: 'http://127.0.0.1:8888/callback',
-        mode: 'paste',
+        redirectUri: RETURN_PAGE,
+        mode: 'page',
+        appRedirectUri: RETURN_PAGE,
       },
     });
     expect(conns.json().spotify).not.toHaveProperty('product');
@@ -267,12 +270,12 @@ describe('CSRF guard', () => {
     const plain = await buildRouteTestApp();
     const plainCookie = await setupOwner(plain.app);
     const a = (await plain.app.inject({ method: 'GET', url: '/api/connections', headers: { cookie: plainCookie } })).json();
-    expect(a.spotify).toMatchObject({ redirectUri: 'http://127.0.0.1:8888/callback', mode: 'paste' });
+    expect(a.spotify).toMatchObject({ redirectUri: RETURN_PAGE, mode: 'page', appRedirectUri: RETURN_PAGE });
 
     const pub = await buildRouteTestApp({ config: { publicUrl: 'https://sync.example.org' } });
     const pubCookie = await setupOwner(pub.app);
     const b = (await pub.app.inject({ method: 'GET', url: '/api/connections', headers: { cookie: pubCookie } })).json();
-    expect(b.spotify).toMatchObject({ redirectUri: 'https://sync.example.org/callback', mode: 'direct' });
+    expect(b.spotify).toMatchObject({ redirectUri: 'https://sync.example.org/callback', mode: 'direct', appRedirectUri: 'https://sync.example.org/callback' });
     await pub.app.inject({ method: 'PUT', url: '/api/connections/spotify/app', headers: { cookie: pubCookie }, payload: { clientId: 'c', clientSecret: 's' } });
     const start = (await pub.app.inject({ method: 'POST', url: '/api/connections/spotify/start', headers: { cookie: pubCookie } })).json();
     expect({ redirectUri: start.redirectUri, mode: start.mode }).toEqual({ redirectUri: b.spotify.redirectUri, mode: b.spotify.mode });
@@ -292,6 +295,65 @@ describe('Spotify connection', () => {
     const res = await app.inject({ method: 'POST', url: '/api/connections/spotify/start', headers: { cookie } });
     expect(res.statusCode).toBe(409);
     expect(res.json().code).toBe('spotify_app_not_configured');
+  });
+
+  describe('return page', () => {
+    const OLD = 'http://127.0.0.1:8888/callback';
+    const setup = async () => {
+      const t = await buildRouteTestApp();
+      const cookie = await setupOwner(t.app);
+      const call = async (method: 'GET' | 'PUT' | 'POST', path: string, payload?: object) =>
+        t.app.inject({ method, url: `/api/connections${path}`, headers: { cookie }, ...(payload ? { payload } : {}) });
+      const save = (clientId: string) => call('PUT', '/spotify/app', { clientId, clientSecret: 's' });
+      const now = async () => (await call('GET', '')).json().spotify as { redirectUri: string; mode: string; appRedirectUri: string };
+      return { ...t, cookie, call, save, now };
+    };
+
+    it('puts the address this browser uses in the state, and /callback accepts it', async () => {
+      const t = await setup();
+      await t.save('c');
+      const start = (await t.call('POST', '/spotify/start', { returnTo: 'settings', appOrigin: 'http://192.168.1.60:8888' })).json();
+      const q = new URL(start.authorizeUrl).searchParams;
+      expect(q.get('redirect_uri')).toBe(RETURN_PAGE);
+      const state = q.get('state')!;
+      expect(Buffer.from(state.split('.')[1]!, 'base64url').toString()).toBe('http://192.168.1.60:8888');
+      // The address is part of what is checked: the random part alone is not enough.
+      const short = await t.app.inject({ method: 'GET', url: `/callback?code=abc&state=${state.split('.')[0]}` });
+      expect(short.headers.location).toContain('spotifyError=failed');
+      const cb = await t.app.inject({ method: 'GET', url: `/callback?code=abc&state=${state}`, headers: { cookie: t.cookie } });
+      expect(cb.headers.location).toBe('/settings?tab=connections');
+      expect(t.services.secrets.get('spotify.refreshToken')).not.toBeNull();
+    });
+
+    it.each(['ftp://x', 'http://a.lan/path', 'http://u@a.lan', 'nonsense', 'javascript:alert(1)'])('refuses %s as the app’s address', async (appOrigin) => {
+      const t = await setup();
+      await t.save('c');
+      expect((await t.call('POST', '/spotify/start', { appOrigin })).statusCode).toBe(400);
+    });
+
+    it('keeps the old address for an install that was set up with it, until it switches', async () => {
+      const t = await setup();
+      t.services.secrets.set('spotify.clientId', 'old-app'); // saved before the return page existed
+      expect(await t.now()).toMatchObject({ redirectUri: OLD, mode: 'paste', appRedirectUri: RETURN_PAGE });
+      const start = (await t.call('POST', '/spotify/start', { appOrigin: 'http://192.168.1.60:8888' })).json();
+      expect(start).toMatchObject({ redirectUri: OLD, mode: 'paste' });
+      expect(new URL(start.authorizeUrl).searchParams.get('state')).not.toContain('.');
+      await t.save('old-app'); // a new secret for the same Spotify app: its addresses haven't changed
+      expect((await t.now()).mode).toBe('paste');
+
+      expect((await t.call('PUT', '/spotify/return', { method: 'page' })).statusCode).toBe(200);
+      expect(await t.now()).toMatchObject({ redirectUri: RETURN_PAGE, mode: 'page' });
+      await t.call('PUT', '/spotify/return', { method: 'paste' });
+      expect((await t.now()).mode).toBe('paste');
+      await t.save('new-app');
+      expect((await t.now()).mode).toBe('page');
+    });
+
+    it('needs a sign-in to switch', async () => {
+      const t = await setup();
+      expect((await t.app.inject({ method: 'PUT', url: '/api/connections/spotify/return', payload: { method: 'paste' } })).statusCode).toBe(401);
+      expect((await t.call('PUT', '/spotify/return', { method: 'other' })).statusCode).toBe(400);
+    });
   });
 
   it('uses the direct flow over HTTPS and GET /callback completes and redirects to /setup', async () => {

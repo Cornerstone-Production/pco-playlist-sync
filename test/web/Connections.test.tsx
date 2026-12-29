@@ -108,7 +108,7 @@ describe('Connections tab', () => {
     renderWithProviders(<Connections />, { route: '/settings?tab=connections' });
     await userEvent.click(await screen.findByRole('button', { name: 'Sign in again' }));
     await userEvent.click(screen.getByRole('button', { name: 'Sign in to Spotify' }));
-    await waitFor(() => expect(calls.find((c) => c.path === '/api/connections/spotify/start')?.body).toEqual({ returnTo: 'settings' }));
+    await waitFor(() => expect(calls.find((c) => c.path === '/api/connections/spotify/start')?.body).toEqual({ appOrigin: window.location.origin, returnTo: 'settings' }));
   });
 
   it('shows the server message when a different Spotify account is used', async () => {

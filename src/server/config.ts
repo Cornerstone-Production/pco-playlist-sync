@@ -17,6 +17,8 @@ export interface Config {
   pcoBaseUrl: string;
   spotifyApiBaseUrl: string;
   spotifyAccountsBaseUrl: string;
+  /** The page Spotify sends browsers to when the app itself has no HTTPS address (site/spotify). */
+  spotifyReturnPageUrl: string;
   /** REPORTING_URL: where the daily usage report goes. Empty means never send. */
   reportingUrl: string;
   /** REPORTING=off (also 0, false, no): usage reporting is forced off and its switch is hidden. */
@@ -30,6 +32,8 @@ export const DEFAULT_URLS = {
   pco: DEFAULT_PCO_BASE_URL,
   spotifyApi: 'https://api.spotify.com',
   spotifyAccounts: 'https://accounts.spotify.com',
+  /** Permanent: every install has typed it into its own Spotify app. Spotify compares it exactly, slash included. */
+  spotifyReturnPage: 'https://cornerstone-production.github.io/pco-playlist-sync/spotify/',
 } as const;
 
 const TLS_MODES: readonly TlsMode[] = ['off', 'selfsigned', 'files'];
@@ -78,6 +82,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     pcoBaseUrl: parseUrl('PCO_BASE_URL', env.PCO_BASE_URL, DEFAULT_URLS.pco),
     spotifyApiBaseUrl: parseUrl('SPOTIFY_API_BASE_URL', env.SPOTIFY_API_BASE_URL, DEFAULT_URLS.spotifyApi),
     spotifyAccountsBaseUrl: parseUrl('SPOTIFY_ACCOUNTS_BASE_URL', env.SPOTIFY_ACCOUNTS_BASE_URL, DEFAULT_URLS.spotifyAccounts),
+    spotifyReturnPageUrl: env.SPOTIFY_RETURN_PAGE_URL || DEFAULT_URLS.spotifyReturnPage,
     reportingUrl: parseUrl('REPORTING_URL', env.REPORTING_URL, DEFAULT_REPORTING_URL),
     // REPORTING=off means forced off; REPORTING=on (or unset) leaves it to the owner's setting.
     reportingForcedOff: !parseReportingOn(env.REPORTING),

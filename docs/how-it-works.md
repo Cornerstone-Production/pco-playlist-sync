@@ -46,6 +46,7 @@ To keep Spotify's request limits calm, a sync reuses the tracks it already knows
 |---|---|---|
 | Planning Center | To read your plans and songs | Read requests only |
 | Spotify | To find songs and update your playlists | Song searches and playlist changes |
+| The sign-in return page, on GitHub Pages | Only while you sign in to Spotify: it sends your browser back to your app | Your browser hands it a one-time sign-in code and your app's address on your network. GitHub hosts the page, so GitHub can see both. The developer can't |
 | YouTube | To read the title of a video linked to a song in Planning Center, which helps find the right version | Only the video's link |
 | GitHub | To check once a day for a newer version. The app tells you about it, and downloads it only if you ask it to update | Nothing about you or your church |
 | The developer's reporting service | To see how much the app is used and what goes wrong | A small daily set of anonymous counts: no names, songs or plans. You can [see it and turn it off](usage-reporting.md) |

@@ -106,4 +106,4 @@ Pick one:
 - **Built-in self-signed certificate.** Set `TLS_MODE=selfsigned` and optionally `PUBLIC_HOSTNAME=your.host.name` in `.env`, then `docker compose up -d`. Browsers will warn until you trust the certificate. If the machine's LAN address changes later, delete the `tls` folder inside the data folder and restart to make a new certificate.
 - **Your own certificate.** Set `TLS_MODE=files`, copy `cert.pem` and `key.pem` into `data/tls`, then restart.
 
-Whichever you pick, set `PUBLIC_URL` to the address people use (it is used for invite links). If it starts with `https://`, register `<PUBLIC_URL>/callback` in your Spotify app. With plain HTTP the Spotify redirect stays `http://127.0.0.1:8888/callback`.
+Whichever you pick, set `PUBLIC_URL` to the address people use (it is used for invite links). If it starts with `https://`, register `<PUBLIC_URL>/callback` in your Spotify app. With plain HTTP, use the redirect address the app shows.

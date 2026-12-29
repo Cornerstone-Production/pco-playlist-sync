@@ -78,7 +78,7 @@ The page in your browser takes you through the rest. Keep it open, and use these
 
 1. **Owner account.** Make up a login for this app: an email address and a new password. Save the password somewhere safe.
 2. **Planning Center.** Follow [Set up Planning Center](setup-pco.md).
-3. **Spotify app** and **Spotify sign-in.** Follow [Set up Spotify](setup-spotify.md). One page near the end may look broken. That's expected, and the guide tells you what to do.
+3. **Spotify app** and **Spotify sign-in.** Follow [Set up Spotify](setup-spotify.md).
 4. **Playlists.** Choose your service type, choose **Create a new playlist**, then **Save playlist**. Then click **Finish setup**.
 
 **It worked when** you see **Setup is complete**. Click **Go to your playlists**, then open Spotify and look for your new playlist.

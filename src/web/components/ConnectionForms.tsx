@@ -1,5 +1,5 @@
-import { useMutation } from '@tanstack/react-query';
-import { useId, useState, type FormEvent } from 'react';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useId, useState, type FormEvent, type ReactNode } from 'react';
 import { api, friendlyError, type Connections, type SpotifyStart } from '../api';
 import { browser } from '../browser';
 import { CopyText } from './CopyText';
@@ -95,7 +95,7 @@ export function SpotifyAppStep({
   onDone: (result: { connected: boolean }) => void;
   embedded?: boolean;
 }) {
-  const redirectUri = conns?.spotify.redirectUri;
+  const redirectUri = conns?.spotify.appRedirectUri;
   const [clientId, setClientId] = useState('');
   const [clientSecret, setClientSecret] = useState('');
   const save = useMutation({ mutationFn: () => api.setSpotifyApp(clientId.trim(), clientSecret.trim()), onSuccess: (r) => onDone(r) });
@@ -157,6 +157,41 @@ export function SpotifyAppStep({
   );
 }
 
+/** Takes the address the browser ended up on after agreeing on Spotify, and finishes the sign-in with it. */
+function PasteBack({ placeholder, onDone, children }: { placeholder: string; onDone: () => void; children?: ReactNode }) {
+  const id = useId();
+  const [landed, setLanded] = useState('');
+  const complete = useMutation({ mutationFn: () => api.completeSpotify(landed.trim()), onSuccess: onDone });
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    complete.mutate();
+  };
+  return (
+    <form onSubmit={submit} noValidate>
+      <div className="field">
+        <label htmlFor={id}>Paste the address you landed on</label>
+        <input
+          id={id}
+          type="url"
+          inputMode="url"
+          autoComplete="off"
+          spellCheck={false}
+          placeholder={placeholder}
+          value={landed}
+          onChange={(e) => setLanded(e.target.value)}
+        />
+      </div>
+      {complete.isError && <ErrorText error={complete.error} />}
+      <div className="actions">
+        <button type="submit" className="primary" disabled={complete.isPending || !landed.trim()}>
+          {complete.isPending ? 'Finishing…' : 'Finish sign-in'}
+        </button>
+        {children}
+      </div>
+    </form>
+  );
+}
+
 export function SpotifySignInStep({
   conns,
   clearError,
@@ -170,40 +205,39 @@ export function SpotifySignInStep({
   returnTo?: 'setup' | 'settings';
   embedded?: boolean;
 }) {
-  const id = useId();
+  const qc = useQueryClient();
   const [flow, setFlow] = useState<SpotifyStart | null>(null);
-  const [landed, setLanded] = useState('');
+  const spotify = conns?.spotify;
 
   const start = useMutation({
     mutationFn: () => api.startSpotify(returnTo),
     onSuccess: (s) => {
       clearError();
-      if (s.mode === 'direct') browser.goTo(s.authorizeUrl);
-      else setFlow(s);
+      if (s.mode === 'paste') setFlow(s);
+      else browser.goTo(s.authorizeUrl);
     },
   });
-  const complete = useMutation({
-    mutationFn: () => api.completeSpotify(landed.trim()),
+  const change = useMutation({
+    mutationFn: api.setSpotifyReturn,
     onSuccess: () => {
-      clearError();
-      onDone();
+      setFlow(null);
+      return qc.invalidateQueries({ queryKey: ['connections'] });
     },
   });
-
-  const submit = (e: FormEvent) => {
-    e.preventDefault();
-    complete.mutate();
+  const finished = () => {
+    clearError();
+    onDone();
   };
 
   return (
     <div>
       {!embedded && <h2>Spotify sign-in</h2>}
-      {!embedded && conns?.spotify.needsReconnect && <p className="warn">The Spotify sign-in has stopped working. Sign in again.</p>}
+      {!embedded && spotify?.needsReconnect && <p className="warn">The Spotify sign-in has stopped working. Sign in again.</p>}
       <p>Sign in with the Spotify account that owns the playlists. The app asks to read and edit your playlists.</p>
       <p className="note">{PREMIUM_NOTE}</p>
-      {!flow && conns?.spotify.redirectUri && (
+      {!flow && spotify?.redirectUri && (
         <p>
-          Spotify sends you back to <CopyText text={conns.spotify.redirectUri} />. It must be listed in the Spotify app’s redirect URIs.
+          Spotify sends you back to <CopyText text={spotify.redirectUri} />. It must be listed in the Spotify app’s redirect URIs.
         </p>
       )}
 
@@ -215,9 +249,52 @@ export function SpotifySignInStep({
         </div>
       )}
       {start.isError && <ErrorText error={start.error} />}
+      {change.isError && <ErrorText error={change.error} />}
+
+      {!flow && spotify?.mode === 'paste' && spotify.appRedirectUri !== spotify.redirectUri && (
+        <details className="more">
+          <summary>Use the easier sign-in</summary>
+          <p>It brings you back here by itself, with nothing to copy.</p>
+          <ol className="instructions">
+            <li>
+              In the{' '}
+              <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener noreferrer">
+                Spotify developer dashboard
+              </a>
+              , open your app, then <strong>Settings</strong>, then <strong>Edit</strong>.
+            </li>
+            <li>
+              Under <strong>Redirect URIs</strong>, paste <CopyText text={spotify.appRedirectUri} />, choose <strong>Add</strong>, then{' '}
+              <strong>Save</strong>. You can leave the old one there.
+            </li>
+          </ol>
+          <button type="button" className="secondary" disabled={change.isPending} onClick={() => change.mutate('page')}>
+            I’ve added it
+          </button>
+        </details>
+      )}
+
+      {!flow && spotify?.mode === 'page' && (
+        <details className="more">
+          <summary>Having trouble?</summary>
+          <p>
+            <strong>Spotify says the redirect URI is invalid.</strong> Check that the address above is in your Spotify app’s settings, exactly as shown.
+          </p>
+          <p>
+            <strong>You didn’t get back here after agreeing.</strong> Copy the whole address from that tab’s address bar and paste it here.
+          </p>
+          <PasteBack placeholder={`${spotify.redirectUri}?code=…`} onDone={finished} />
+          <p>
+            <strong>The page that brings you back won’t open.</strong>{' '}
+            <button type="button" className="link" disabled={change.isPending} onClick={() => change.mutate('paste')}>
+              Use the older sign-in
+            </button>
+          </p>
+        </details>
+      )}
 
       {flow && (
-        <form onSubmit={submit} noValidate>
+        <>
           <ol className="instructions">
             <li>
               Check that the Spotify app’s redirect URIs include exactly: <CopyText text={flow.redirectUri} />
@@ -230,33 +307,14 @@ export function SpotifySignInStep({
               the account that should own the playlists, choose <strong>Not you?</strong> and switch. Then choose <strong>Agree</strong>.
               Spotify sends that tab to an address that won’t load. That’s expected.
             </li>
-            <li>
-              Copy the whole address from that tab’s address bar and paste it here.
-              <div className="field">
-                <label htmlFor={`${id}-landed`}>Paste the address you landed on</label>
-                <input
-                  id={`${id}-landed`}
-                  type="url"
-                  inputMode="url"
-                  autoComplete="off"
-                  spellCheck={false}
-                  placeholder={`${flow.redirectUri}?code=…`}
-                  value={landed}
-                  onChange={(e) => setLanded(e.target.value)}
-                />
-              </div>
-            </li>
+            <li>Copy the whole address from that tab’s address bar and paste it below.</li>
           </ol>
-          {complete.isError && <ErrorText error={complete.error} />}
-          <div className="actions">
-            <button type="submit" className="primary" disabled={complete.isPending || !landed.trim()}>
-              {complete.isPending ? 'Finishing…' : 'Finish sign-in'}
-            </button>
+          <PasteBack placeholder={`${flow.redirectUri}?code=…`} onDone={finished}>
             <button type="button" className="link" onClick={() => setFlow(null)}>
               Start again
             </button>
-          </div>
-        </form>
+          </PasteBack>
+        </>
       )}
     </div>
   );

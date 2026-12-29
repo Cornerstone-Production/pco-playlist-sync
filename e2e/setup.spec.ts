@@ -1,6 +1,6 @@
-import { E2E, expect, expectNothingUnsafe, expectPlaylistTracks, mockState, OWNER, signInOnSpotify, test } from './fixtures.js';
+import { E2E, expect, expectNothingUnsafe, expectPlaylistTracks, fastSetup, mockState, OWNER, RETURN_PAGE, signInOnSpotify, test } from './fixtures.js';
 
-test('setup wizard: owner, Planning Center, Spotify paste-back, first setlist, Playlists page', async ({ page }) => {
+test('setup wizard: owner, Planning Center, Spotify through the return page, first setlist, Playlists page', async ({ page }) => {
   // A fresh install sends everyone to the wizard.
   await page.goto('/');
   await expect(page).toHaveURL(/\/setup$/);
@@ -23,13 +23,9 @@ test('setup wizard: owner, Planning Center, Spotify paste-back, first setlist, P
   await page.getByLabel('Client secret').fill('e2e-client-secret');
   await page.getByRole('button', { name: 'Save app details' }).click();
 
-  // 4. Spotify sign-in by paste-back: open the sign-in tab, take the address it lands on, paste it.
+  // 4. Spotify sign-in: Spotify, then the return page, then back here by itself.
   await expect(page.getByRole('heading', { name: 'Spotify sign-in' })).toBeVisible();
   await page.getByRole('button', { name: 'Sign in to Spotify' }).click();
-  const landed = await signInOnSpotify(page);
-  expect(landed).toMatch(/^http:\/\/127\.0\.0\.1:8888\/callback\?code=.+&state=.+/);
-  await page.getByLabel('Paste the address you landed on').fill(landed);
-  await page.getByRole('button', { name: 'Finish sign-in' }).click();
 
   // 5. First setlist playlist.
   await expect(page.getByRole('heading', { name: 'Playlists', level: 2 })).toBeVisible();
@@ -64,4 +60,52 @@ test('setup wizard: owner, Planning Center, Spotify paste-back, first setlist, P
   const state = await mockState();
   expect(state.playlists.map((p) => ({ name: p.name, public: p.public }))).toEqual([{ name: E2E.setlistName, public: false }]);
   await expectNothingUnsafe();
+});
+
+test('Spotify sign-in again: the older paste-back way, and pasting the return page’s address', async ({ app, browser }) => {
+  const seeded = await fastSetup(app);
+  const page = await (await browser.newContext({ storageState: seeded.storageState, baseURL: app.url })).newPage();
+  const signedIn = page.getByText(`Signed in as ${E2E.spotifyUserName}.`);
+  const requests = async () => (await mockState()).tokenRequests;
+  await page.goto('/settings?tab=connections');
+  await expect(signedIn).toBeVisible();
+
+  // Stuck on the return page: its address, pasted into the app, finishes the sign-in.
+  const start = (await (await seeded.api.post('/api/connections/spotify/start')).json()) as { authorizeUrl: string };
+  const stuckAt = (await fetch(start.authorizeUrl, { redirect: 'manual' })).headers.get('location')!;
+  expect(stuckAt).toContain(RETURN_PAGE);
+  let before = await requests();
+  await page.getByRole('button', { name: 'Sign in again' }).click();
+  await page.getByText('Having trouble?').click();
+  await page.getByLabel('Paste the address you landed on').fill(stuckAt);
+  await page.getByRole('button', { name: 'Finish sign-in' }).click();
+  await expect(signedIn).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Finish sign-in' })).toHaveCount(0);
+  await expect.poll(requests).toBeGreaterThan(before);
+
+  // The older way.
+  before = await requests();
+  await page.getByRole('button', { name: 'Sign in again' }).click();
+  await page.getByText('Having trouble?').click();
+  await page.getByRole('button', { name: 'Use the older sign-in' }).click();
+  await expect(page.getByText('Use the easier sign-in')).toBeVisible();
+  await page.getByRole('button', { name: 'Sign in to Spotify' }).click();
+  const landed = await signInOnSpotify(page);
+  expect(landed).toMatch(/^http:\/\/127\.0\.0\.1:8888\/callback\?code=.+&state=.+/);
+  await page.getByLabel('Paste the address you landed on').fill(landed);
+  await page.getByRole('button', { name: 'Finish sign-in' }).click();
+  await expect(page.getByRole('button', { name: 'Finish sign-in' })).toHaveCount(0);
+  await expect.poll(requests).toBeGreaterThan(before);
+
+  // And back to the easier one, which returns to Settings.
+  before = await requests();
+  await page.getByRole('button', { name: 'Sign in again' }).click();
+  await page.getByText('Use the easier sign-in').click();
+  await page.getByRole('button', { name: 'I’ve added it' }).click();
+  await expect(page.getByText('Having trouble?')).toBeVisible();
+  await page.getByRole('button', { name: 'Sign in to Spotify' }).click();
+  await expect(page).toHaveURL(/\/settings\?tab=connections$/);
+  await expect(signedIn).toBeVisible();
+  await expect.poll(requests).toBeGreaterThan(before);
+  await page.context().close();
 });
